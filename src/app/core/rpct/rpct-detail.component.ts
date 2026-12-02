@@ -38,22 +38,64 @@ interface DetailData {
   lastCounts: RpctCounts | null;
 }
 
+/** Spec 014: viste del grafico "Andamento". */
+export type RpctTrendView = 'anno' | 'mesi12' | 'mese';
+
+/** Spec 014: posizione sull'asse del grafico (un anno, un mese o una scansione). */
+interface TrendSlot {
+  x: number;
+  label: string;
+  showLabel: boolean;
+}
+
+/** Spec 014: punto del grafico "Andamento" (una scansione). */
+interface TrendPoint {
+  x: number;
+  y: number;
+  title: string;
+  // Spec 014: arancio se nella scansione manca almeno una sezione, verde se ci sono tutte
+  warn: boolean;
+}
+
+/** Spec 014: grafico "Andamento" già calcolato per il template (SVG inline). */
+interface TrendChart {
+  width: number;
+  height: number;
+  left: number;
+  right: number;
+  hi: number;
+  lo: number;
+  hiY: number;
+  loY: number;
+  slots: TrendSlot[];
+  points: TrendPoint[];
+  segments: string[];
+  aria: string;
+  // Spec 014: scansione in corso: nessun valore, tratteggio dall'ultimo punto, punto che lampeggia e cartellino
+  running: { x: number; fromX: number; y: number; labelX: number; labelY: number; tag: string; title: string } | null;
+}
+
+interface ScanCounts {
+  date: Date;
+  counts: RpctCounts;
+}
+
+const MONTHS = ['gen', 'feb', 'mar', 'apr', 'mag', 'giu', 'lug', 'ago', 'set', 'ott', 'nov', 'dic'];
+
 const PAGE_SIZE = 5;
-const KO_LIMIT = 5;
 const POLLING_MS = 30000;
 
 @Component({
   selector: 'app-rpct-detail',
   templateUrl: './rpct-detail.component.html',
   standalone: false,
-  styleUrls: ['./rpct-spinner.css', './rpct-detail.component.css'],
+  styleUrls: ['./rpct-spinner.css', './rpct-common.css', './rpct-detail.component.css', './rpct-detail-v2.component.css'],
   providers: [RpctCountsService, RpctScanService, RpctAtmapService]
 })
 export class RpctDetailComponent implements OnInit, OnDestroy {
 
   readonly t = RPCT_TOOLTIPS;
   readonly pageSize = PAGE_SIZE;
-  readonly koLimit = KO_LIMIT;
 
   codiceIpa: string | null = null;
   accessDenied = false;
@@ -68,7 +110,16 @@ export class RpctDetailComponent implements OnInit, OnDestroy {
   lastCountsFailed = false;
   hasRunning = false;
   nonConformi: RpctNonConforme[] = [];
-  koExpanded = false;
+  // Spec 014: fascia delle sezioni mancanti (chiusa all'apertura della pagina)
+  stripOpen = false;
+  // Spec 014: grafico Andamento
+  trend: TrendChart | null = null;
+  // Spec 014: vista del grafico e conteggi delle scansioni completate (dalla più recente)
+  trendView: RpctTrendView = 'mesi12';
+  trendLoading = true;
+  private scanCounts: ScanCounts[] = [];
+  // Spec 014: badge di conformità (immagine del badge-service)
+  badgeError = false;
   isStartingScan = false;
 
   // Spec 011: storico completo (dedicate + globali), 5 per pagina, conteggi solo per la pagina visibile
@@ -162,7 +213,11 @@ export class RpctDetailComponent implements OnInit, OnDestroy {
     this.lastCounts = null;
     this.lastCountsFailed = false;
     this.nonConformi = [];
-    this.koExpanded = false;
+    this.stripOpen = false;
+    this.trend = null;
+    this.trendLoading = true;
+    this.scanCounts = [];
+    this.badgeError = false;
     this.isStartingScan = false;
     this.historyRows = [];
     this.historyPage = 1;
@@ -248,6 +303,7 @@ export class RpctDetailComponent implements OnInit, OnDestroy {
 
     this.isLoading = false;
     this.loadPageCounts();
+    this.refreshDerived();
     this.syncPolling();
   }
 
@@ -265,11 +321,15 @@ export class RpctDetailComponent implements OnInit, OnDestroy {
     return row;
   }
 
-  /** Spec 011: conteggi per le righe della pagina visibile; quelli delle scansioni terminate restano in cache. */
+  /**
+   * Spec 011: conteggi per le righe della pagina visibile; quelli delle scansioni terminate restano in cache.
+   * Spec 014: anche per tutte le scansioni completate, usate dal grafico Andamento.
+   */
   private loadPageCounts(): void {
     if (!this.codiceIpa) return;
     const codiceIpa = this.codiceIpa;
-    this.historyItems
+    const rows = [...new Set([...this.historyItems, ...this.completedRows])];
+    rows
       .filter(row => row.counts === undefined && !this.isRunning(row.status) && !this.pendingCounts.has(row.workflowId))
       .forEach(row => {
         this.pendingCounts.add(row.workflowId);
@@ -281,8 +341,155 @@ export class RpctDetailComponent implements OnInit, OnDestroy {
           this.pendingCounts.delete(row.workflowId);
           this.countsCache.set(row.workflowId, counts);
           row.counts = counts;
+          this.refreshDerived();
         });
       });
+  }
+
+  /** Spec 014: tutte le scansioni completate (dalla più recente), per il grafico Andamento. */
+  private get completedRows(): HistoryRow[] {
+    return this.historyRows.filter(row => row.status === Status.COMPLETED);
+  }
+
+  /** Spec 014: ricalcola il grafico Andamento quando sono arrivati tutti i conteggi delle scansioni completate. */
+  private refreshDerived(): void {
+    const rows = this.completedRows;
+    this.trendLoading = !rows.every(row => row.counts !== undefined);
+    if (this.trendLoading) {
+      this.trend = null;
+      return;
+    }
+    // Le scansioni senza risultati o non leggibili restano fuori
+    this.scanCounts = rows
+      .filter(row => !!row.counts && row.counts.hasResults)
+      .map(row => ({ date: row.startTime, counts: row.counts as RpctCounts }));
+    this.trend = this.buildTrend(this.trendView);
+  }
+
+  /** Spec 014: cambio della vista del grafico (Per anno / Ultimi 12 mesi / Ultimo mese). */
+  setTrendView(view: RpctTrendView): void {
+    this.trendView = view;
+    if (!this.trendLoading) this.trend = this.buildTrend(view);
+  }
+
+  /** Spec 014: posizioni dell'asse e scansione mostrata in ciascuna, per la vista scelta. */
+  private trendSlots(view: RpctTrendView): { label: string; title: string; scan: ScanCounts | null }[] {
+    const scans = this.scanCounts; // dalla più recente
+    const now = new Date();
+    if (view === 'anno') {
+      if (!scans.length) return [];
+      const first = scans[scans.length - 1].date.getFullYear();
+      const slots: { label: string; title: string; scan: ScanCounts | null }[] = [];
+      for (let year = first; year <= now.getFullYear(); year++) {
+        slots.push({ label: `${year}`, title: `${year}`, scan: scans.find(s => s.date.getFullYear() === year) || null });
+      }
+      return slots;
+    }
+    if (view === 'mesi12') {
+      const slots: { label: string; title: string; scan: ScanCounts | null }[] = [];
+      for (let i = 11; i >= 0; i--) {
+        const month = new Date(now.getFullYear(), now.getMonth() - i, 1);
+        const scan = scans.find(s => s.date.getFullYear() === month.getFullYear() && s.date.getMonth() === month.getMonth()) || null;
+        slots.push({ label: MONTHS[month.getMonth()], title: `${MONTHS[month.getMonth()]} ${month.getFullYear()}`, scan });
+      }
+      return slots;
+    }
+    const from = now.getTime() - 30 * 24 * 3600 * 1000;
+    return scans.filter(s => s.date.getTime() >= from).reverse().map(scan => {
+      const label = `${String(scan.date.getDate()).padStart(2, '0')}/${String(scan.date.getMonth() + 1).padStart(2, '0')}`;
+      return { label, title: label, scan };
+    });
+  }
+
+  /** Spec 014: grafico a linea delle sezioni presenti; un'unica linea collega tutti i punti. */
+  private buildTrend(view: RpctTrendView): TrendChart | null {
+    const raw = this.trendSlots(view);
+    const withData = raw.filter(slot => !!slot.scan);
+    if (!withData.length) return null;
+    // Spec 014: posizione della scansione in corso (anno, mese o nuova data in coda)
+    const started = this.runningKind ? this.runningStartedAt : null;
+    let runningIndex = -1;
+    if (started) {
+      const now = new Date();
+      if (view === 'anno') {
+        runningIndex = raw.findIndex(slot => slot.label === `${started.getFullYear()}`);
+      } else if (view === 'mesi12') {
+        const diff = (now.getFullYear() - started.getFullYear()) * 12 + now.getMonth() - started.getMonth();
+        runningIndex = diff >= 0 && diff < 12 ? 11 - diff : -1;
+      } else {
+        const label = `${String(started.getDate()).padStart(2, '0')}/${String(started.getMonth() + 1).padStart(2, '0')}`;
+        raw.push({ label, title: label, scan: null });
+        runningIndex = raw.length - 1;
+      }
+    }
+    // Spec 014: viewBox largo quanto la card; margini per separare i numeri dell'asse Y e le etichette in basso
+    const width = 600, height = 214, left = 60, right = 16, top = 14, bottom = 42;
+    const values = withData.map(slot => (slot.scan as ScanCounts).counts.sezioniOk);
+    const hi = Math.max(...withData.map(slot => (slot.scan as ScanCounts).counts.total), ...values);
+    const lo = Math.max(0, Math.min(...values, hi - 10));
+    const span = Math.max(1, hi - lo);
+    const n = raw.length;
+    const x = (i: number) => n === 1 ? (left + width - right) / 2 : left + i * (width - left - right) / (n - 1);
+    const y = (v: number) => top + (hi - v) / span * (height - top - bottom);
+    // Etichette: tutte se poche, altrimenti solo la prima e l'ultima
+    const every = view === 'mese' && n > 6 ? 0 : 1;
+    const slots = raw.map((slot, i) => ({ x: x(i), label: slot.label, showLabel: every === 1 || i === 0 || i === n - 1 }));
+    const points: TrendPoint[] = [];
+    raw.forEach((slot, i) => {
+      if (!slot.scan) return;
+      const { sezioniOk: ok, total } = slot.scan.counts;
+      points.push({
+        x: x(i), y: y(ok), warn: ok < total,
+        title: `${slot.title} · scansione del ${slot.scan.date.toLocaleDateString('it-IT')}: ${ok}/${total} sezioni presenti`
+      });
+    });
+    // Spec 014: un'unica linea che collega tutti i punti, anche sopra i periodi senza scansioni
+    const segments = points.length > 1 ? [points.map(p => `${p.x},${p.y}`).join(' ')] : [];
+    return {
+      width, height, left, right, hi, lo,
+      hiY: y(hi), loY: y(lo),
+      slots, points, segments,
+      aria: `Sezioni presenti: ${points.map(p => p.title).join('; ')}`,
+      running: started && runningIndex >= 0 && points.length ? this.runningTag(points[points.length - 1], x(runningIndex), y(hi), y(lo), width,
+        `Scansione ${this.runningKind} in corso dal ${started.toLocaleString('it-IT', { dateStyle: 'short', timeStyle: 'short' })}: il risultato comparirà al termine.`) : null
+    };
+  }
+
+  /**
+   * Spec 014: cartellino "in corso" con la punta sulla linea tratteggiata.
+   * Sta a sinistra della linea (punta a destra); se non c'è spazio, a destra (punta a sinistra).
+   */
+  private runningTag(last: TrendPoint, x: number, hiY: number, loY: number, width: number, title: string): TrendChart['running'] {
+    const body = 60, tip = 8, r = 4, half = 11;
+    // Il punto che lampeggia è alla quota dell'ultimo valore; il cartellino sopra o sotto, dove c'è più spazio
+    const cy = last.y - hiY > loY - last.y ? Math.max(hiY + half, last.y - 28) : Math.min(loY - half, last.y + 28);
+    const d = x - body - tip >= 0 || x + body + tip > width ? -1 : 1;
+    const x1 = x + tip * d, x0 = x + (tip + body) * d, top = cy - half, bot = cy + half;
+    const tag = `M${x1},${top} L${x},${cy} L${x1},${bot} H${x0 - r * d} Q${x0},${bot} ${x0},${bot - r} V${top + r} Q${x0},${top} ${x0 - r * d},${top} Z`;
+    return { x, fromX: last.x, y: last.y, labelX: x + (tip + body / 2) * d, labelY: cy + 1, tag, title };
+  }
+
+  /** Spec 014 / issue #65 (3): immagine del badge di conformità (badge-service dietro nginx, stessa origine). */
+  get badgeUrl(): string {
+    return new URL(`badge/${encodeURIComponent(this.codiceIpa || '')}.png`, document.baseURI).href;
+  }
+
+  /** Spec 014: codice HTML da incollare sul sito dell'amministrazione. */
+  get badgeEmbedCode(): string {
+    const page = new URL(`#/company-graph?codiceIpa=${encodeURIComponent(this.codiceIpa || '')}`, document.baseURI).href;
+    const name = (this.company?.denominazioneEnte || this.codiceIpa || '').replace(/"/g, '&quot;');
+    return `<a href="${page}" target="_blank" rel="noopener"><img src="${this.badgeUrl}" alt="Badge di conformità TrasparenzAI - ${name}" width="400" height="300"></a>`;
+  }
+
+  copyBadgeCode(): void {
+    const code = this.badgeEmbedCode;
+    const done = () => this.apiMessageService.sendMessage(MessageType.SUCCESS, 'Codice del badge copiato negli appunti.');
+    const fail = () => this.apiMessageService.sendMessage(MessageType.ERROR, 'Impossibile copiare il codice del badge.');
+    if (navigator.clipboard?.writeText) {
+      navigator.clipboard.writeText(code).then(done, fail);
+    } else {
+      fail();
+    }
   }
 
   /** Spec 006: globali in corso (origin 'globale', già confermate dal Conductor). */
@@ -358,6 +565,7 @@ export class RpctDetailComponent implements OnInit, OnDestroy {
         };
         this.pendingStarts.set(workflowId, row);
         this.historyRows = [row, ...this.historyRows];
+        this.refreshDerived();
         // Spec 011: torna alla prima pagina per mostrare la riga in corso
         this.historyPage = 1;
         this.hasRunning = true;
@@ -477,11 +685,6 @@ export class RpctDetailComponent implements OnInit, OnDestroy {
   get runningStartedAt(): Date | null {
     const kind = this.runningKind;
     return this.historyRows.find(r => r.origin === kind && this.isRunning(r.status))?.startTime || null;
-  }
-
-  /** Spec 011: sezioni non conformi, al massimo 5 se la lista non è espansa. */
-  get visibleKo(): RpctNonConforme[] {
-    return this.koExpanded ? this.nonConformi : this.nonConformi.slice(0, this.koLimit);
   }
 
   get historyPages(): number {

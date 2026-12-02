@@ -15,24 +15,24 @@
 .rpct-main { flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column; gap: 24px; }
 .rpct-cards { display: flex; flex-wrap: wrap; gap: 24px; }
 .rpct-card { box-shadow: 0 2px 16px rgba(0, 0, 0, .08); border-radius: 4px; padding: 24px; min-width: 0; background: #fff; }
-.rpct-card--report { flex: 1 1 260px; display: flex; flex-direction: column; align-items: center; }
-.rpct-card--ko { flex: 1.4 1 300px; }
+.rpct-card--report { flex: 1.3 1 340px; display: flex; flex-direction: column; align-items: center; }
+.rpct-card--trend { flex: 1 1 300px; display: flex; flex-direction: column; gap: 12px; }
+.rpct-card-title { margin: 0; font-size: 20px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+.rpct-card-sub { font-size: 14px; color: #5d7083; }
 .rpct-card-head { align-self: stretch; display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
 .rpct-card-head h2 { margin: 0; font-size: 20px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
 .rpct-card-head--start { justify-content: flex-start; align-items: center; margin-bottom: 4px; }
 
-/* Gauge esistente (company-rule): nella nostra card si nasconde la sua barra titolo e si adatta la riga "Check regole" */
-.rpct-gauge { width: 100%; max-width: 300px; margin-top: 8px; }
+/*
+ * Gauge esistente (company-rule): nella nostra card si nasconde la sua barra titolo e si adatta la riga "Check regole".
+ * Issue #65 (2): stessa scala della pagina pubblica (larghezza piena, proporzioni 12/9 di company-rule).
+ */
+.rpct-gauge { width: 80%; margin: 8px auto 0; }
 .rpct-report ::ng-deep .chart-container { background: transparent !important; box-shadow: none !important; }
 .rpct-report ::ng-deep .chart-container > .bg-dark { display: none !important; }
 .rpct-report ::ng-deep .chart-container .font-monospace { font: 600 17px var(--bs-font-monospace, 'Roboto Mono', monospace); color: #109444; }
 .rpct-report ::ng-deep .chart-container > .h6 { margin-top: 6px; }
 
-.rpct-badge-danger { background: var(--bs-danger, #c02a43); color: #fff; font-weight: 700; font-size: 13px; padding: 1px 8px; border-radius: 4px; }
-.rpct-ko-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; border-bottom: 1px solid #eceeef; padding: 12px 0; }
-.rpct-slug { font: 400 14px var(--bs-font-monospace, 'Roboto Mono', monospace); overflow-wrap: anywhere; min-width: 0; }
-.rpct-ko-page { flex: none; font-size: 14px; }
-.rpct-more { margin-top: 12px; background: none; border: 0; padding: 4px 0; color: var(--bs-primary, #13753a); font-weight: 600; font-size: 15px; cursor: pointer; display: flex; align-items: center; gap: 6px; }
 
 .rpct-h2 { margin: 8px 0 12px; font-size: 22px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
 .rpct-rows { border-top: 2px solid #1a1a1a; }
@@ -66,8 +66,16 @@
 .rpct-aside { flex: 1 1 280px; min-width: 0; display: flex; flex-direction: column; gap: 12px; position: sticky; top: 16px; }
 .rpct-aside-label { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: #5d7083; }
 .rpct-tool { border: 1px solid #d9dadb; border-radius: 4px; padding: 20px; }
+/* Issue #65 (4): AT map non trovata (o non valida) evidenziata in arancio semitrasparente */
+.rpct-tool--warn { border-color: var(--rpct-warn-border); border-left: 5px solid var(--rpct-warn); background: var(--rpct-warn-bg-soft); }
+.rpct-tool--warn .rpct-tool-text { color: #3d4a55; }
+/* Issue #65 (5): stato dell'AT map leggibile, in grassetto e su sfondo pieno */
+.rpct-atmap-state { display: flex; width: 100%; box-sizing: border-box; justify-content: center; align-items: center; gap: 8px; margin: 12px 0 16px; padding: 6px 16px; border-radius: 4px; background: #e3e7ea; color: #3d4a55; font-size: 19px; font-weight: 700; }
+.rpct-atmap-state--ok { background: var(--rpct-primary); color: #fff; }
+.rpct-atmap-state--warn { background: var(--rpct-warn-strong); color: #fff; margin-bottom: 8px; }
+.rpct-badge-img { display: block; width: 100%; height: auto; margin: 12px 0 16px; border-radius: 4px; background: #f6f8f7; }
+.rpct-tool-actions { display: flex; flex-direction: column; gap: 8px; }
 .rpct-tool-title { font-size: 18px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
-.rpct-tool-title--between { justify-content: space-between; }
 .rpct-tool-text { margin: 4px 0 16px; font-size: 15px; color: #5d7083; line-height: 1.4; }
 .rpct-alert-running { display: flex; gap: 10px; align-items: flex-start; background: #e3f2e8; border-radius: 4px; padding: 12px; margin: 8px 0 16px; color: #0b4521; font-size: 15px; }
 .rpct-alert-spin { margin-top: 3px; }
@@ -75,9 +83,6 @@
 .rpct-link-btn { background: none; border: 0; padding: 0; margin-left: 4px; color: var(--bs-primary, #13753a); font-weight: 600; text-decoration: underline; cursor: pointer; }
 .rpct-alert-sub { font-size: 14px; color: #3d4a55; }
 
-.rpct-badge { background: #e3e7ea; color: #3d4a55; font-size: 12px; font-weight: 700; padding: 1px 8px; border-radius: 4px; }
-.rpct-badge--success { background: var(--bs-success, #008055); color: #fff; }
-.rpct-badge--danger { background: var(--bs-danger, #c02a43); color: #fff; }
 
 /* Su mobile la colonna Strumenti scende sotto il contenuto e non resta fissa */
 @media (max-width: 991.98px) {
