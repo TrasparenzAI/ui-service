@@ -72,7 +72,7 @@ export class AtmapMonitorComponent implements OnInit, OnDestroy {
   private destroy$ = new Subject<void>();
   private returnFocusTo: string | null = null;
   /** Posizione da ripristinare dopo la navigazione (il router torna in cima a ogni cambio di URL). */
-  private keepScrollAt: number | null = null;
+  private keepScrollAt: { top: number; at: number } | null = null;
 
   @ViewChild('tableTop') tableTop?: ElementRef<HTMLElement>;
 
@@ -98,10 +98,12 @@ export class AtmapMonitorComponent implements OnInit, OnDestroy {
     // Filtri, pagina e pannello cambiano solo i query param: niente salto in cima alla pagina
     this.router.events.pipe(filter((event): event is Scroll => event instanceof Scroll), takeUntil(this.destroy$))
       .subscribe(() => {
-        if (this.keepScrollAt === null) return;
-        const top = this.keepScrollAt;
+        const keep = this.keepScrollAt;
         this.keepScrollAt = null;
-        setTimeout(() => window.scrollTo({ top }));
+        // Solo per la navigazione appena chiesta: un clic su un filtro già attivo non naviga
+        // e la posizione salvata non deve valere per una navigazione successiva (es. Indietro)
+        if (!keep || Date.now() - keep.at > 1000) return;
+        setTimeout(() => window.scrollTo({ top: keep.top }));
       });
     this.load();
   }
@@ -252,7 +254,7 @@ export class AtmapMonitorComponent implements OnInit, OnDestroy {
   }
 
   private setParams(params: Record<string, string | number | null>, scrollTo = window.scrollY): void {
-    this.keepScrollAt = scrollTo;
+    this.keepScrollAt = { top: scrollTo, at: Date.now() };
     this.router.navigate([], { relativeTo: this.route, queryParams: params, queryParamsHandling: 'merge' });
   }
 
