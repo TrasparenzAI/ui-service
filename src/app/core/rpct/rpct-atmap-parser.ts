@@ -38,6 +38,12 @@ function collectJsonLeaves(
     return;
   }
   if (value !== null && typeof value === 'object') {
+    // Spec 016 (D-H): voce nella forma { "key": "personale", "value": "https://..." }
+    const pair = value as Record<string, unknown>;
+    if (typeof pair['key'] === 'string' && 'value' in pair && Object.keys(pair).length === 2) {
+      out.entries.push(toEntry(pair['key'] as string, pair['value']));
+      return;
+    }
     Object.entries(value as Record<string, unknown>)
       .forEach(([childKey, childValue]) => collectJsonLeaves(childValue, childKey, out));
     return;
@@ -59,6 +65,16 @@ function parseJson(content: string): RpctParsedAtMap {
   return { lastModified: out.lastModified, entries: out.entries, error: null };
 }
 
+/** Spec 016: primo figlio diretto con il nome indicato (senza prefisso di namespace). */
+function childByName(parent: Element | null, name: string): Element | null {
+  if (!parent) return null;
+  for (let i = 0; i < parent.children.length; i++) {
+    const child = parent.children[i];
+    if ((child.localName || child.nodeName) === name) return child;
+  }
+  return null;
+}
+
 function parseXml(content: string, domParser: DOMParser): RpctParsedAtMap {
   const doc = domParser.parseFromString(content, 'application/xml');
   if (doc.getElementsByTagName('parsererror').length) {
@@ -73,6 +89,13 @@ function parseXml(content: string, domParser: DOMParser): RpctParsedAtMap {
     const element = all[i];
     if (element.getElementsByTagName('*').length > 0) continue;
     const key = element.localName || element.nodeName;
+    // Spec 016 (D-H): voce nella forma <item><key>personale</key><value>https://...</value></item>
+    const pairValue = key === 'key' ? childByName(element.parentElement, 'value') : null;
+    if (pairValue) {
+      entries.push(toEntry((element.textContent || '').trim(), pairValue.textContent));
+      continue;
+    }
+    if (key === 'value' && childByName(element.parentElement, 'key')) continue;
     if (key === LAST_MODIFIED_KEY) {
       lastModified = (element.textContent || '').trim() || null;
     } else {
