@@ -1,5 +1,4 @@
 import { Component, OnDestroy, OnInit } from '@angular/core';
-import { Router } from '@angular/router';
 import { forkJoin, of, Subject } from 'rxjs';
 import { catchError, filter, switchMap, take, takeUntil } from 'rxjs/operators';
 import { OidcSecurityService } from 'angular-auth-oidc-client';
@@ -37,7 +36,7 @@ const PAGE_SIZE = 5;
   selector: 'app-rpct-dashboard',
   templateUrl: './rpct-dashboard.component.html',
   standalone: false,
-  styleUrls: ['./rpct-spinner.css', './rpct-dashboard.component.css'],
+  styleUrls: ['./rpct-spinner.css', './rpct-common.css', './rpct-dashboard.component.css'],
   providers: [RpctCountsService, RpctAtmapService]
 })
 export class RpctDashboardComponent implements OnInit, OnDestroy {
@@ -61,7 +60,6 @@ export class RpctDashboardComponent implements OnInit, OnDestroy {
     private companyService: CompanyService,
     private rpctCountsService: RpctCountsService,
     private authGuard: AuthGuard,
-    private router: Router,
     private rpctAtmapService: RpctAtmapService
   ) {}
 
@@ -210,9 +208,5 @@ export class RpctDashboardComponent implements OnInit, OnDestroy {
   ngOnDestroy(): void {
     this.destroy$.next();
     this.destroy$.complete();
-  }
-
-  goToDetail(codiceIpa: string): void {
-    this.router.navigate(['/dashboard', codiceIpa]);
   }
 }

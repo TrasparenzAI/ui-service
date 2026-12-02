@@ -26,13 +26,24 @@
     <!-- Riepilogo -->
     <div class="rpct-stats">
       <div class="rpct-stat">
-        <div class="rpct-stat-label">Amministrazioni <it-icon name="info-circle" size="sm" [itTooltip]="t.amministrazioni"></it-icon></div>
+        <div class="rpct-stat-label">
+          Amministrazioni
+          <button type="button" class="rpct-info" [itTooltip]="t.amministrazioni" aria-label="Informazioni"><it-icon name="info-circle" size="sm"></it-icon></button>
+        </div>
         <div class="rpct-stat-value">{{ rows.length }}</div>
       </div>
-      <div class="rpct-stat">
-        <div class="rpct-stat-label">Con non conformità <it-icon name="info-circle" size="sm" [itTooltip]="t.nonConformitaAdmin"></it-icon></div>
-        <div class="rpct-stat-value text-danger">
-          @if (countsLoading) { <span class="rpct-spin" role="status" aria-label="Caricamento in corso"></span> } @else { {{ adminConNonConformita }} }
+      <!-- Spec 014 / issue #65 (1): card in arancio quando c'è almeno un'amministrazione con sezioni mancanti -->
+      <div class="rpct-stat" [class.rpct-stat--warn]="!countsLoading && adminConNonConformita > 0">
+        <div class="rpct-stat-label">
+          @if (!countsLoading && adminConNonConformita > 0) { <span aria-hidden="true">⚠</span> }
+          Con sezioni mancanti
+          <button type="button" class="rpct-info" [itTooltip]="t.nonConformitaAdmin" aria-label="Informazioni"><it-icon name="info-circle" size="sm"></it-icon></button>
+        </div>
+        <div class="rpct-stat-row">
+          <span class="rpct-stat-value">
+            @if (countsLoading) { <span class="rpct-spin" role="status" aria-label="Caricamento in corso"></span> } @else { {{ adminConNonConformita }} }
+          </span>
+          @if (!countsLoading && adminConNonConformita > 0) { <span class="rpct-stat-hint">da verificare</span> }
         </div>
       </div>
       <div class="rpct-stat">
@@ -44,11 +55,11 @@
       </div>
     </div>
 
-    <!-- Lista amministrazioni -->
+    <!-- Lista amministrazioni: ogni riga è un link al dettaglio -->
     <div class="rpct-rows">
       @for (row of pageRows; track row.codiceIpa) {
-        <div class="rpct-row" role="link" tabindex="0"
-             (click)="goToDetail(row.codiceIpa)" (keydown.enter)="goToDetail(row.codiceIpa)">
+        <a class="rpct-row" [class.rpct-row--warn]="!row.loading && (row.sezioniNonRegolari || 0) > 0"
+           [routerLink]="['/dashboard', row.codiceIpa]">
           <div class="rpct-col-name">
             <span class="rpct-name">{{ row.denominazioneEnte }}</span>
             <span class="rpct-code">{{ row.codiceIpa }}</span>
@@ -81,9 +92,9 @@
           <div class="rpct-col-ko">
             @if (!row.loading && row.sezioniNonRegolari !== null) {
               @if (row.sezioniNonRegolari > 0) {
-                <span class="rpct-badge-danger">{{ row.sezioniNonRegolari }} {{ row.sezioniNonRegolari === 1 ? 'non conforme' : 'non conformi' }}</span>
+                <span class="rpct-chip-warn"><span aria-hidden="true">⚠</span>{{ row.sezioniNonRegolari }} {{ row.sezioniNonRegolari === 1 ? 'mancante' : 'mancanti' }}</span>
               } @else {
-                <span class="rpct-ok-text">Tutto conforme</span>
+                <span class="rpct-ok-text">Nessuna sezione mancante</span>
               }
             }
           </div>
@@ -91,12 +102,13 @@
             @switch (row.atmap) {
               @case ('loading') { <span class="rpct-spin" role="status" aria-label="Caricamento in corso"></span> }
               @case ('present') { AT map <span class="rpct-ok-text">Presente</span> }
-              @case ('absent') { AT map <span class="text-danger fw-semibold">Non presente</span> }
+              @case ('invalid') { AT map <span class="rpct-warn-text">Non valida</span> }
+              @case ('absent') { AT map <span class="rpct-warn-text">Non presente</span> }
               @default { AT map N/D }
             }
           </div>
           <span class="rpct-chevron" aria-hidden="true">›</span>
-        </div>
+        </a>
       } @empty {
         <p class="rpct-muted py-3 mb-0">Nessuna amministrazione corrisponde alla ricerca.</p>
       }
