@@ -47,3 +47,25 @@ table.rpct-sez tbody tr:nth-child(even) { background: #fafbfa; }
 .rpct-pager { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin-top: 16px; }
 .rpct-range { font-size: 17px; color: #4a5a68; }
 .rpct-pager ::ng-deep nav { margin: 0; }
+
+/* Spec 015 (FR-006): AT map su telefono */
+@media (max-width: 767.98px) {
+  .rpct { padding: 24px 16px 48px; }
+  .rpct-at-sum { padding: 16px; gap: 16px; margin-bottom: 28px; }
+  .rpct-file-actions { flex: 1 1 100%; flex-direction: column; }
+  .rpct-file-actions > * { width: 100%; }
+  .rpct-file-url { font-size: 16px; }
+  .rpct-v { font-size: 19px; }
+  .rpct-sez-head h2 { font-size: 26px; }
+  .rpct-sez-search { flex: 1 1 100%; min-width: 0; }
+  /* Tabella a blocchi: sezione sopra, link sotto */
+  table.rpct-sez thead { display: none; }
+  table.rpct-sez, table.rpct-sez tbody, table.rpct-sez tr, table.rpct-sez td { display: block; width: 100%; box-sizing: border-box; }
+  table.rpct-sez { border-top: 2px solid #1a1a1a; font-size: 16px; }
+  table.rpct-sez tr { padding: 10px 4px; border-bottom: 1px solid #d9dadb; }
+  table.rpct-sez td { padding: 2px 0; border-bottom: 0; }
+  .rpct-sez-key { font-size: 14px; color: #3d4a55; }
+}
+@media (max-width: 575.98px) {
+  .rpct-at-badge, .rpct-at-sentence { font-size: 17px; }
+}

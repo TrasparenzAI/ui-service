@@ -52,3 +52,8 @@
 .rpct-ok-text { color: var(--rpct-ok); font-weight: 600; font-size: 15px; }
 .rpct-warn-text { color: var(--rpct-warn-text); font-weight: 600; }
 .rpct-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* Spec 015 (FR-009): su touch il pulsante "i" ha un'area di 44 × 44 px senza spostare il layout */
+@media (pointer: coarse) {
+  .rpct-info { min-width: 44px; min-height: 44px; margin: -12px; }
+}

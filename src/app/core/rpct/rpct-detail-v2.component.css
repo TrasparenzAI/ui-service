@@ -22,6 +22,8 @@
 .rpct-ko-page { flex: none; font-size: 14px; }
 
 /* Spec 014: card Andamento */
+/* Spec 015 (FR-000): niente grafico su tablet e telefono; Report regole prende tutta la riga */
+@media (max-width: 991.98px) { .rpct-card--trend { display: none; } }
 .rpct-trend { width: 100%; display: block; margin: auto 0; }
 /* Grafico (o messaggio) centrato in verticale nello spazio libero della card */
 .rpct-card--trend > .rpct-empty { margin: auto 0; text-align: center; }

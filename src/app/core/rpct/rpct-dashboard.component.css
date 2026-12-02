@@ -54,3 +54,20 @@
 .rpct-range { font-size: 14px; color: #5d7083; }
 .rpct-pager ::ng-deep .pagination-wrapper,
 .rpct-pager ::ng-deep nav { margin: 0; }
+
+/* Spec 015 (FR-005): su telefono ogni riga ha lo stesso schema su 3 righe, freccia in alto a destra */
+@media (max-width: 767.98px) {
+  .rpct { padding: 24px 16px 48px; }
+  .rpct-search { flex: 1 1 100%; min-width: 0; }
+  .rpct-row {
+    display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+    grid-template-areas: "name name chev" "date ok ok" "ko at at"; gap: 10px 16px; padding: 14px 8px;
+  }
+  .rpct-col-name { grid-area: name; }
+  .rpct-col-date { grid-area: date; font-size: 15px; }
+  .rpct-col-ok { grid-area: ok; }
+  .rpct-col-ko { grid-area: ko; align-self: center; }
+  .rpct-col-at { grid-area: at; align-self: center; }
+  .rpct-chevron { grid-area: chev; align-self: start; }
+  .rpct-col-ko:empty { display: none; }
+}

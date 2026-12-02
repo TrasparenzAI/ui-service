@@ -1,4 +1,4 @@
-import { Component, OnDestroy, OnInit } from '@angular/core';
+import { ChangeDetectorRef, Component, ElementRef, NgZone, OnDestroy, OnInit, ViewChild } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import { ActivatedRoute, Router } from '@angular/router';
 import { filter, take, catchError, switchMap, map, distinctUntilChanged, takeUntil, tap } from 'rxjs/operators';
@@ -120,6 +120,9 @@ export class RpctDetailComponent implements OnInit, OnDestroy {
   private scanCounts: ScanCounts[] = [];
   // Spec 014: badge di conformità (immagine del badge-service)
   badgeError = false;
+  // Spec 015: larghezza del grafico in px (aggiornata dal ResizeObserver)
+  private trendWidth = 600;
+  private trendObserver: ResizeObserver | null = null;
   isStartingScan = false;
 
   // Spec 011: storico completo (dedicate + globali), 5 per pagina, conteggi solo per la pagina visibile
@@ -161,8 +164,32 @@ export class RpctDetailComponent implements OnInit, OnDestroy {
     private rpctCountsService: RpctCountsService,
     private rpctScanService: RpctScanService,
     private apiMessageService: ApiMessageService,
-    private rpctAtmapService: RpctAtmapService
+    private rpctAtmapService: RpctAtmapService,
+    private zone: NgZone,
+    private cdr: ChangeDetectorRef
   ) {}
+
+  /**
+   * Spec 015 (FR-001): il grafico è disegnato alla larghezza reale della card (1 unità SVG = 1 px),
+   * così i testi restano a 13 px a ogni larghezza. La card esiste solo dopo il caricamento.
+   */
+  @ViewChild('trendCard') set trendCard(ref: ElementRef<HTMLElement> | undefined) {
+    this.trendObserver?.disconnect();
+    this.trendObserver = null;
+    if (!ref || typeof ResizeObserver === 'undefined') return;
+    const card = ref.nativeElement;
+    this.trendObserver = new ResizeObserver(() => {
+      // Card nascosta sotto 992 px (FR-000) o non ancora visibile: nessun ricalcolo
+      const width = Math.round(card.clientWidth - 48);
+      if (width < 200 || Math.abs(width - this.trendWidth) < 4) return;
+      this.zone.run(() => {
+        this.trendWidth = width;
+        if (!this.trendLoading) this.trend = this.buildTrend(this.trendView);
+        this.cdr.markForCheck();
+      });
+    });
+    this.trendObserver.observe(card);
+  }
 
   ngOnInit(): void {
     this.reload$.pipe(
@@ -423,7 +450,7 @@ export class RpctDetailComponent implements OnInit, OnDestroy {
       }
     }
     // Spec 014: viewBox largo quanto la card; margini per separare i numeri dell'asse Y e le etichette in basso
-    const width = 600, height = 214, left = 60, right = 16, top = 14, bottom = 42;
+    const width = this.trendWidth, height = 214, left = 60, right = 16, top = 14, bottom = 42;
     const values = withData.map(slot => (slot.scan as ScanCounts).counts.sezioniOk);
     const hi = Math.max(...withData.map(slot => (slot.scan as ScanCounts).counts.total), ...values);
     const lo = Math.max(0, Math.min(...values, hi - 10));
@@ -431,9 +458,15 @@ export class RpctDetailComponent implements OnInit, OnDestroy {
     const n = raw.length;
     const x = (i: number) => n === 1 ? (left + width - right) / 2 : left + i * (width - left - right) / (n - 1);
     const y = (v: number) => top + (hi - v) / span * (height - top - bottom);
-    // Etichette: tutte se poche, altrimenti solo la prima e l'ultima
-    const every = view === 'mese' && n > 6 ? 0 : 1;
-    const slots = raw.map((slot, i) => ({ x: x(i), label: slot.label, showLabel: every === 1 || i === 0 || i === n - 1 }));
+    // Etichette: "Ultimo mese" con più di 6 scansioni solo la prima e l'ultima;
+    // Spec 015 (FR-002): con meno di 36 px tra un'etichetta e l'altra, una sì e una no (sempre la prima e l'ultima)
+    const step = n > 1 ? (width - left - right) / (n - 1) : width;
+    const showLabel = (i: number) => {
+      if (i === 0 || i === n - 1) return true;
+      if (view === 'mese' && n > 6) return false;
+      return step >= 36 || (i % 2 === 0 && i !== n - 2);
+    };
+    const slots = raw.map((slot, i) => ({ x: x(i), label: slot.label, showLabel: showLabel(i) }));
     const points: TrendPoint[] = [];
     raw.forEach((slot, i) => {
       if (!slot.scan) return;
@@ -658,6 +691,7 @@ export class RpctDetailComponent implements OnInit, OnDestroy {
 
   ngOnDestroy(): void {
     this.destroyed = true;
+    this.trendObserver?.disconnect();
     this.stopPolling();
     this.destroy$.next();
     this.destroy$.complete();
