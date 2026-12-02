@@ -1,0 +1,149 @@
+<div class="atm">
+
+  <!-- §3.1 Intestazione -->
+  <header class="atm-head">
+    <div>
+      <div class="atm-eyebrow">Amministrazione · solo admin</div>
+      <h1 class="atm-title">Monitoraggio AT map</h1>
+      <p class="atm-sub">Stato della AT map per tutte le amministrazioni: chi l'ha pubblicata, chi no e con quale schema.</p>
+    </div>
+    @if (data?.aggiornatoIl) {
+      <div class="atm-updated" title="Dati dell'ultima scansione globale completa">
+        Ultimo aggiornamento: {{ data?.aggiornatoIl | date:'dd/MM/yyyy HH:mm' }}
+      </div>
+    }
+  </header>
+
+  @if (loading) {
+    <div class="atm-loading" role="status">
+      <span class="rpct-spin" aria-hidden="true"></span>
+      Caricamento dei dati… {{ progressPct }}%
+      <div class="atm-progress" aria-hidden="true"><div [style.width.%]="progressPct"></div></div>
+    </div>
+  } @else if (loadError) {
+    <div class="atm-error" role="alert">
+      Impossibile caricare i dati del monitoraggio.
+      <button itButton="primary" size="sm" type="button" (click)="load()">Riprova</button>
+    </div>
+  } @else {
+
+    <!-- §4.1 Riquadri: ogni riquadro applica il filtro corrispondente -->
+    <div class="atm-tiles">
+      <button type="button" class="atm-tile" [attr.aria-pressed]="filtro === 'tutte'" (click)="setFiltro('tutte')">
+        <span class="atm-tile-k">Amministrazioni</span>
+        <span class="atm-tile-v">{{ summary.totale | number:'1.0-0' }}</span>
+        <span class="atm-tile-s">Monitorate dalla piattaforma</span>
+      </button>
+      <button type="button" class="atm-tile atm-tile--ok" [attr.aria-pressed]="filtro === 'con'" (click)="setFiltro('con')">
+        <span class="atm-tile-k">Con AT map</span>
+        <span class="atm-tile-v">{{ summary.con | number:'1.0-0' }}</span>
+        <span class="atm-tile-s">{{ pctLabel(summary.con) }} del totale · {{ summary.presente | number:'1.0-0' }} con schema valido</span>
+      </button>
+      <button type="button" class="atm-tile atm-tile--warn" [attr.aria-pressed]="filtro === 'senza'" (click)="setFiltro('senza')">
+        <span class="atm-tile-k">Senza AT map</span>
+        <span class="atm-tile-v">{{ summary.nonPresente | number:'1.0-0' }}</span>
+        <span class="atm-tile-s">{{ pctLabel(summary.nonPresente) }} del totale</span>
+      </button>
+      <button type="button" class="atm-tile atm-tile--warn" [attr.aria-pressed]="filtro === 'invalido'" (click)="setFiltro('invalido')">
+        <span class="atm-tile-k">Schema non valido</span>
+        <span class="atm-tile-v">{{ summary.invalido | number:'1.0-0' }}</span>
+        <span class="atm-tile-s">AT map presente ma da correggere</span>
+      </button>
+      <button type="button" class="atm-tile atm-tile--none" [attr.aria-pressed]="filtro === 'nonverificate'" (click)="setFiltro('nonverificate')">
+        <span class="atm-tile-k">Non verificate</span>
+        <span class="atm-tile-v">{{ summary.nonVerificata | number:'1.0-0' }}</span>
+        <span class="atm-tile-s">Nessun controllo eseguito</span>
+      </button>
+    </div>
+
+    <!-- §4.2 Barra delle proporzioni -->
+    <div class="atm-bar" role="img" [attr.aria-label]="barAria">
+      <span class="atm-seg atm-seg--ok" [style.width.%]="pct(summary.presente)"></span>
+      <span class="atm-seg atm-seg--inv" [style.width.%]="pct(summary.invalido)"></span>
+      <span class="atm-seg atm-seg--no" [style.width.%]="pct(summary.nonPresente)"></span>
+      <span class="atm-seg atm-seg--none" [style.width.%]="pct(summary.nonVerificata)"></span>
+    </div>
+    <ul class="atm-legend" aria-hidden="true">
+      <li><i class="atm-seg--ok"></i>Presente {{ pctLabel(summary.presente) }}</li>
+      <li><i class="atm-seg--inv"></i>Schema non valido {{ pctLabel(summary.invalido) }}</li>
+      <li><i class="atm-seg--no"></i>Non presente {{ pctLabel(summary.nonPresente) }}</li>
+      <li><i class="atm-seg--none"></i>Non verificata {{ pctLabel(summary.nonVerificata) }}</li>
+    </ul>
+
+    <!-- §5 Ricerca e filtri -->
+    <div class="atm-filters">
+      <div class="atm-field atm-field--search">
+        <label for="atm-q">Cerca amministrazione</label>
+        <input id="atm-q" type="search" placeholder="Nome o codice IPA" autocomplete="off"
+               [(ngModel)]="searchText" (ngModelChange)="onSearch($event)">
+      </div>
+      <div class="atm-field">
+        <label for="atm-tipo">Tipologia</label>
+        <select id="atm-tipo" [ngModel]="tipo" (ngModelChange)="setTipo($event)">
+          <option value="">Tutte le tipologie</option>
+          @for (t of tipologie; track t) {
+            <option [value]="t">{{ t }}</option>
+          }
+        </select>
+      </div>
+    </div>
+    <div class="atm-chips" role="group" aria-label="Filtra per stato della AT map">
+      @for (f of filtri; track f) {
+        <button type="button" [attr.aria-pressed]="filtro === f" (click)="setFiltro(f)">
+          {{ filtroLabel[f] }} <span class="atm-chip-n">{{ counts[f] | number:'1.0-0' }}</span>
+        </button>
+      }
+    </div>
+
+    <!-- §6 Lista -->
+    <div class="atm-table-wrap" #tableTop>
+      <table class="atm-table">
+        <thead>
+          <tr>
+            <th scope="col">Amministrazione</th>
+            <th scope="col">Tipologia</th>
+            <th scope="col">AT map</th>
+            <th scope="col">Sezioni mappate</th>
+            <th scope="col">Individuata tramite</th>
+            <th scope="col">Ultimo controllo</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (row of pageRows; track row.codiceIpa) {
+            <tr [class.atm-row--warn]="isWarn(row)" [class.atm-row--open]="selected?.codiceIpa === row.codiceIpa" (click)="open(row)">
+              <td>
+                <button type="button" class="atm-name" [id]="nameId(row)" (click)="$event.stopPropagation(); open(row)">{{ row.nome || row.codiceIpa }}</button>
+                <div class="atm-code">{{ row.codiceIpa }}</div>
+              </td>
+              <td class="atm-nowrap">{{ row.tipologia }}</td>
+              <td><span class="atm-badge" [attr.data-stato]="row.stato"><span aria-hidden="true">{{ statoIcon[row.stato] }}</span>{{ statoLabel[row.stato] }}</span></td>
+              <td class="atm-nowrap">
+                @if (row.stato === 'PRESENTE' || row.stato === 'SCHEMA_NON_VALIDO') {
+                  @if (isMappedLoading(row)) { <span class="rpct-spin" role="status" aria-label="Caricamento in corso"></span> }
+                  @else if (mappedOf(row); as m) { <strong>{{ m.mappate }}</strong> / {{ m.previste }} }
+                  @else { — }
+                } @else { — }
+              </td>
+              <td>{{ row.tramite || '—' }}</td>
+              <td class="atm-nowrap">{{ row.ultimoControllo ? (row.ultimoControllo | date:'dd/MM/yyyy') : '—' }}</td>
+            </tr>
+          } @empty {
+            <tr><td colspan="6" class="atm-empty">Nessuna amministrazione con questi filtri.</td></tr>
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <div class="atm-pager">
+      <span class="atm-range">{{ rangeLabel }}</span>
+      @if (pages > 1) {
+        <it-pagination [currentPage]="page - 1" [pageNumbers]="pages" (pageEvent)="goTo($event + 1)"></it-pagination>
+      }
+    </div>
+  }
+
+  <!-- §7 Pannello di dettaglio -->
+  @if (selected) {
+    <app-atmap-monitor-panel [row]="selected" (closed)="close()" (updated)="onUpdated($event)"></app-atmap-monitor-panel>
+  }
+</div>

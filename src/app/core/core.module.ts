@@ -65,6 +65,8 @@ import { ChatModule } from './ai/chat.module';
 import { RpctDashboardComponent } from './rpct/rpct-dashboard.component';
 import { RpctDetailComponent } from './rpct/rpct-detail.component';
 import { RpctAtmapComponent } from './rpct/rpct-atmap.component';
+import { AtmapMonitorComponent } from './atmap-monitor/atmap-monitor.component';
+import { AtmapMonitorPanelComponent } from './atmap-monitor/atmap-monitor-panel.component';
 import { NgxEchartsModule } from 'ngx-echarts';
 /**
  * Nel core module inserisco tutti i components necessari all'avvio dell'applicazione.
@@ -100,6 +102,8 @@ import { NgxEchartsModule } from 'ngx-echarts';
         RpctDashboardComponent,
         RpctDetailComponent,
         RpctAtmapComponent,
+        AtmapMonitorComponent,
+        AtmapMonitorPanelComponent,
     ],
     imports: [
         AppRoutingModule,

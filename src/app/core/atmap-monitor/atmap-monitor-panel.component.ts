@@ -1,0 +1,211 @@
+import {
+  AfterViewInit, Component, ElementRef, EventEmitter, HostListener, Input, OnChanges, OnDestroy, Output, ViewChild
+} from '@angular/core';
+import { HttpErrorResponse } from '@angular/common/http';
+import { Subject, Subscription, timer } from 'rxjs';
+import { filter, switchMap, take, takeUntil } from 'rxjs/operators';
+import { RpctAtMap } from '../rpct/rpct-atmap.service';
+import { parseAtMapContent } from '../rpct/rpct-atmap-parser';
+import { RpctScanService } from '../rpct/rpct-scan.service';
+import {
+  ATMAP_STATO_ICON, ATMAP_STATO_LABEL, AtmapMonitorRow, AtmapMonitorService, AtmapStato, atmapStato, tramiteLabel
+} from './atmap-monitor.service';
+import { AtmapTree, AtmapTreeNode, buildAtmapTree } from './atmap-schema';
+
+/** Spec 016 (D-G): intervallo di controllo della scansione avviata da "Verifica di nuovo". */
+const POLLING_MS = 15000;
+
+/**
+ * Spec 016 §7: pannello laterale con stato, dati e albero dell'AT map di un'amministrazione.
+ * Dialog accessibile: focus sul pulsante di chiusura, focus intrappolato, Esc e clic sullo sfondo chiudono.
+ */
+@Component({
+  selector: 'app-atmap-monitor-panel',
+  templateUrl: './atmap-monitor-panel.component.html',
+  standalone: false,
+  styleUrls: ['../rpct/rpct-spinner.css', '../rpct/rpct-common.css', './atmap-monitor-panel.component.css']
+})
+export class AtmapMonitorPanelComponent implements OnChanges, AfterViewInit, OnDestroy {
+
+  @Input() row!: AtmapMonitorRow;
+  @Output() closed = new EventEmitter<void>();
+  @Output() updated = new EventEmitter<RpctAtMap>();
+
+  @ViewChild('dialog') dialog?: ElementRef<HTMLElement>;
+  @ViewChild('closeButton') closeButton?: ElementRef<HTMLButtonElement>;
+
+  readonly statoLabel = ATMAP_STATO_LABEL;
+  readonly statoIcon = ATMAP_STATO_ICON;
+
+  loading = true;
+  record: RpctAtMap | null = null;
+  stato: AtmapStato = 'NON_VERIFICATA';
+  lastModified: string | null = null;
+  tree: AtmapTree | null = null;
+  treeError: string | null = null;
+  checking = false;
+  checkError: string | null = null;
+
+  private codiceIpa: string | null = null;
+  private previousOverflow = '';
+  private pollingSub: Subscription | null = null;
+  private destroy$ = new Subject<void>();
+
+  constructor(private monitorService: AtmapMonitorService, private scanService: RpctScanService) {
+    this.previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+  }
+
+  ngOnChanges(): void {
+    if (this.row && this.row.codiceIpa !== this.codiceIpa) {
+      this.codiceIpa = this.row.codiceIpa;
+      this.stopPolling();
+      this.checking = false;
+      this.checkError = null;
+      this.load();
+    }
+  }
+
+  ngAfterViewInit(): void {
+    setTimeout(() => this.closeButton?.nativeElement.focus());
+  }
+
+  /** Spec 016 (D-B): ultimo record dell'amministrazione (può essere più recente della scansione globale). */
+  private load(): void {
+    const codiceIpa = this.row.codiceIpa;
+    this.loading = true;
+    this.record = null;
+    this.tree = null;
+    this.treeError = null;
+    this.lastModified = null;
+    this.stato = this.row.stato;
+    this.monitorService.lastOf(codiceIpa).pipe(takeUntil(this.destroy$)).subscribe(record => {
+      if (codiceIpa !== this.row.codiceIpa) return;
+      this.apply(record);
+      this.loading = false;
+    });
+  }
+
+  private apply(record: RpctAtMap | null): void {
+    this.record = record;
+    this.stato = record ? atmapStato(record) : this.row.stato;
+    if (record && (record.id !== this.row.recordId || this.stato !== this.row.stato)) {
+      this.updated.emit(record);
+    }
+    if (record?.found) {
+      const parsed = parseAtMapContent(record.content, record.format);
+      this.lastModified = parsed.lastModified;
+      if (parsed.error) {
+        this.treeError = parsed.error;
+      } else {
+        this.tree = buildAtmapTree(parsed.entries);
+      }
+    }
+  }
+
+  get hasFile(): boolean {
+    return this.stato === 'PRESENTE' || this.stato === 'SCHEMA_NON_VALIDO';
+  }
+
+  get tramite(): string {
+    return this.record ? tramiteLabel(this.record.discoveredBy, this.record.format, this.record.url) || '—' : '—';
+  }
+
+  get checkedAt(): string | null {
+    return this.record?.updatedAt || this.record?.createdAt || this.row.ultimoControllo;
+  }
+
+  /** Spec 016 (D-F): il backend salva un solo messaggio; lo si divide per riga o per ";". */
+  get errori(): string[] {
+    const message = this.record?.errorMessage || '';
+    return message.split(/\r?\n|;\s*/).map(s => s.trim()).filter(Boolean);
+  }
+
+  missingChildren(node: AtmapTreeNode): number {
+    return node.figli.filter(child => !child.presente).length;
+  }
+
+  presentChildren(node: AtmapTreeNode): number {
+    return node.figli.filter(child => child.presente).length;
+  }
+
+  expandAll(open: boolean): void {
+    this.dialog?.nativeElement.querySelectorAll<HTMLDetailsElement>('details.atp-sec').forEach(d => d.open = open);
+  }
+
+  /** Spec 016 (D-G): "Verifica di nuovo" = scansione dedicata (comprende il controllo dell'AT map). */
+  verify(): void {
+    if (this.checking) return;
+    const codiceIpa = this.row.codiceIpa;
+    this.checking = true;
+    this.checkError = null;
+    this.scanService.start(codiceIpa).pipe(takeUntil(this.destroy$)).subscribe({
+      next: workflowId => {
+        if (!workflowId) {
+          this.checking = false;
+          this.checkError = 'Impossibile avviare la verifica.';
+          return;
+        }
+        this.pollingSub = timer(POLLING_MS, POLLING_MS).pipe(
+          switchMap(() => this.scanService.status(workflowId)),
+          filter(workflow => !!workflow && !workflow.isRunning),
+          take(1),
+          switchMap(() => this.monitorService.lastOf(codiceIpa)),
+          takeUntil(this.destroy$)
+        ).subscribe(record => {
+          this.checking = false;
+          if (codiceIpa === this.row.codiceIpa) {
+            this.tree = null;
+            this.treeError = null;
+            this.apply(record);
+          }
+        });
+      },
+      error: (error: HttpErrorResponse) => {
+        this.checking = false;
+        this.checkError = this.scanService.startErrorMessage(error, codiceIpa).message;
+      }
+    });
+  }
+
+  close(): void {
+    this.closed.emit();
+  }
+
+  /** §7.1: Esc chiude; Tab e Maiusc+Tab restano dentro il pannello. */
+  @HostListener('document:keydown', ['$event'])
+  onKeydown(event: KeyboardEvent): void {
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      this.close();
+      return;
+    }
+    if (event.key !== 'Tab' || !this.dialog) return;
+    const focusable = Array.from(this.dialog.nativeElement.querySelectorAll<HTMLElement>(
+      'a[href], button:not([disabled]), summary, input, select, textarea, [tabindex]:not([tabindex="-1"])'
+    )).filter(el => el.offsetParent !== null);
+    if (!focusable.length) return;
+    const first = focusable[0];
+    const last = focusable[focusable.length - 1];
+    const active = document.activeElement as HTMLElement | null;
+    if (event.shiftKey && (active === first || !this.dialog.nativeElement.contains(active))) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && (active === last || !this.dialog.nativeElement.contains(active))) {
+      event.preventDefault();
+      first.focus();
+    }
+  }
+
+  private stopPolling(): void {
+    this.pollingSub?.unsubscribe();
+    this.pollingSub = null;
+  }
+
+  ngOnDestroy(): void {
+    document.body.style.overflow = this.previousOverflow;
+    this.stopPolling();
+    this.destroy$.next();
+    this.destroy$.complete();
+  }
+}
