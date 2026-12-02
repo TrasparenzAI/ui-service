@@ -1,0 +1,49 @@
+/* Spec 014: pagina AT map (design v2; issue #65 punto 6: testi più grandi e leggibili). */
+.rpct { width: 100%; padding: 32px 24px 64px; box-sizing: border-box; }
+.rpct-at { font-size: 18px; }
+.rpct-muted { color: #4a5a68; }
+.rpct-back { display: inline-flex; font-size: 18px; font-weight: 600; text-decoration: none; margin-bottom: 12px; color: var(--rpct-primary); }
+.rpct-back:hover { color: var(--rpct-primary-dark); }
+
+.rpct-at-head { margin-bottom: 28px; }
+.rpct-eyebrow { font-size: 16px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--rpct-primary); }
+.rpct-at-title { font-size: clamp(30px, 4.4vw, 44px); font-weight: 700; line-height: 1.15; margin: 2px 0 0; }
+.rpct-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-top: 10px; font-size: 17px; color: #4a5a68; }
+.rpct-chip-code { font: 500 15px var(--bs-font-monospace, 'Roboto Mono', monospace); background: #eef1ee; color: #1a1a1a; padding: 3px 10px; border-radius: 4px; }
+
+.rpct-at-sum { border: 1px solid var(--rpct-green-border); border-left: 6px solid var(--rpct-primary); border-radius: 4px; background: #f3f9f5; padding: 24px 28px; display: flex; flex-direction: column; gap: 22px; margin-bottom: 40px; }
+.rpct-at-sum--warn { border-color: var(--rpct-warn-border); border-left-color: var(--rpct-warn); background: rgba(237, 108, 2, .08); }
+.rpct-at-state { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; }
+.rpct-at-badge { display: inline-flex; align-items: center; gap: 8px; background: var(--rpct-primary); color: #fff; font-size: 19px; font-weight: 700; padding: 6px 16px; border-radius: 4px; }
+.rpct-at-sum--warn .rpct-at-badge { background: var(--rpct-warn-strong); }
+.rpct-at-sentence { font-size: 19px; }
+.rpct-k { font-size: 15px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: #4a5a68; }
+.rpct-v { font-size: 22px; font-weight: 700; margin-top: 4px; }
+.rpct-v--ok { color: var(--rpct-ok); }
+.rpct-v--bad { color: var(--rpct-warn-text); }
+.rpct-file-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-top: 6px; }
+.rpct-file-url { flex: 1 1 320px; min-width: 0; font: 500 19px var(--bs-font-monospace, 'Roboto Mono', monospace); overflow-wrap: anywhere; }
+.rpct-file-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.rpct-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 18px 24px; border-top: 1px solid var(--rpct-green-border); padding-top: 20px; }
+.rpct-at-sum--warn .rpct-facts { border-top-color: rgba(237, 108, 2, .3); }
+.rpct-searched-box { display: flex; flex-direction: column; gap: 6px; line-height: 1.5; }
+.rpct-searched { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0; }
+.rpct-searched span { font: 500 16px var(--bs-font-monospace, 'Roboto Mono', monospace); background: #fff; border: 1px solid var(--rpct-warn-border); padding: 3px 10px; border-radius: 4px; }
+
+.rpct-sez-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 14px 24px; margin-bottom: 14px; }
+.rpct-sez-head h2 { margin: 0; font-size: 30px; font-weight: 700; display: flex; align-items: center; gap: 12px; }
+.rpct-count { background: var(--rpct-primary); color: #fff; font-size: 20px; font-weight: 700; padding: 2px 12px; border-radius: 4px; }
+.rpct-sez-search { flex: 0 1 380px; min-width: 240px; }
+.rpct-sez-search label { display: block; font-size: 16px; font-weight: 700; color: #3d4a55; margin-bottom: 4px; }
+.rpct-sez-search input { width: 100%; box-sizing: border-box; font-size: 19px; padding: 10px 12px; border: 1px solid #5d7083; border-radius: 4px; color: #1a1a1a; background: #fff; }
+table.rpct-sez { width: 100%; border-collapse: collapse; font-size: 18px; }
+table.rpct-sez thead tr { background: #eef1ee; border-top: 2px solid #1a1a1a; }
+table.rpct-sez th { text-align: left; padding: 14px 16px; font-size: 17px; font-weight: 700; }
+table.rpct-sez td { padding: 14px 16px; vertical-align: top; border-bottom: 1px solid #d9dadb; }
+table.rpct-sez tbody tr:nth-child(even) { background: #fafbfa; }
+.rpct-sez-key { font: 500 16px var(--bs-font-monospace, 'Roboto Mono', monospace); overflow-wrap: anywhere; }
+.rpct-sez-link { overflow-wrap: anywhere; line-height: 1.4; }
+
+.rpct-pager { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin-top: 16px; }
+.rpct-range { font-size: 17px; color: #4a5a68; }
+.rpct-pager ::ng-deep nav { margin: 0; }
