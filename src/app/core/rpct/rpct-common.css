@@ -1,0 +1,54 @@
+/* Spec 014: colori e pulsante informativo comuni alle pagine RPCT (design v2, issue #65). */
+:host {
+  --rpct-ink: #1a1a1a;
+  --rpct-muted: #5d7083;
+  --rpct-muted-ink: #3d4a55;
+  --rpct-line: #d9dadb;
+  --rpct-line-soft: #e3e7ea;
+  --rpct-primary: var(--bs-primary, #13753a);
+  --rpct-primary-dark: #0b4521;
+  --rpct-ok: #006644;
+  --rpct-green-bg: #e3f2e8;
+  --rpct-green-border: #b8dcc6;
+  /* Issue #65 (1): arancio semitrasparente per evidenziare le difformità */
+  --rpct-warn: #ed6c02;
+  --rpct-warn-text: #8a3a00;
+  --rpct-warn-strong: #a84400;
+  --rpct-warn-bg: rgba(237, 108, 2, .10);
+  --rpct-warn-bg-soft: rgba(237, 108, 2, .07);
+  --rpct-warn-bg-chip: rgba(237, 108, 2, .16);
+  --rpct-warn-border: rgba(237, 108, 2, .45);
+  --rpct-warn-divider: rgba(237, 108, 2, .25);
+}
+
+/*
+ * Issue #65 (8): il tooltip va agganciato a un elemento con un ingombro reale.
+ * it-icon ha display:contents, quindi Bootstrap lo posizionava nell'angolo in alto a sinistra.
+ */
+.rpct-info {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  line-height: 1;
+  border-radius: 50%;
+  cursor: help;
+  vertical-align: middle;
+}
+.rpct-info:focus-visible { outline: 2px solid var(--rpct-ink); outline-offset: 2px; }
+.rpct-info ::ng-deep svg { display: block; }
+
+/* Badge arancio "⚠ N mancanti" */
+.rpct-chip-warn {
+  display: inline-flex; align-items: center; gap: 5px;
+  background: var(--rpct-warn-bg-chip); border: 1px solid rgba(237, 108, 2, .55); color: var(--rpct-warn-text);
+  font-weight: 700; font-size: 14px; padding: 2px 10px; border-radius: 4px; white-space: nowrap;
+}
+.rpct-ok-text { color: var(--rpct-ok); font-weight: 600; font-size: 15px; }
+.rpct-warn-text { color: var(--rpct-warn-text); font-weight: 600; }
+.rpct-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }

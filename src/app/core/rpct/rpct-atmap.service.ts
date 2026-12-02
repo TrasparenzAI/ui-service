@@ -22,7 +22,14 @@ export interface RpctAtMap {
   updatedAt: string | null;
 }
 
-export type RpctAtMapStatus = 'present' | 'absent' | 'unavailable';
+/** Spec 014: 'invalid' = file trovato ma non conforme allo schema ANAC (valid === false). */
+export type RpctAtMapStatus = 'present' | 'invalid' | 'absent' | 'unavailable';
+
+/** Spec 014: stato da mostrare per un'AT map letta dal result-service. */
+export function rpctAtMapStatus(atMap: RpctAtMap): RpctAtMapStatus {
+  if (!atMap.found) return 'absent';
+  return atMap.valid === false ? 'invalid' : 'present';
+}
 
 export interface RpctAtMapState {
   state: RpctAtMapStatus;
@@ -43,7 +50,7 @@ export class RpctAtmapService {
     const params = new HttpParams().set('codiceIpa', codiceIpa);
     return this.httpClient.get<RpctAtMap>(`${environment.resultApiUrl}/v1/atmaps/codiceipa/last`, { params }).pipe(
       map(atMap => atMap
-        ? { state: (atMap.found ? 'present' : 'absent') as RpctAtMapStatus, atMap }
+        ? { state: rpctAtMapStatus(atMap), atMap }
         : { state: 'unavailable' as RpctAtMapStatus, atMap: null }),
       catchError(() => of({ state: 'unavailable' as RpctAtMapStatus, atMap: null }))
     );
