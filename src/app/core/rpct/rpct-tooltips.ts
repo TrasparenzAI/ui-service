@@ -12,5 +12,4 @@ export const RPCT_TOOLTIPS = {
   trendMesi12: "Per ognuno degli ultimi 12 mesi il punto mostra l'ultima scansione completata. Un mese senza punto non ha scansioni conservate.",
   trendMese: 'Ogni punto è una scansione completata negli ultimi 30 giorni.',
   badge: "Immagine con il punteggio di conformità dell'amministrazione, da pubblicare sul sito istituzionale.",
-  atMap: "Mappa delle pagine di Amministrazione Trasparente individuate sul sito, letta dal file AT map pubblicato dall'amministrazione.",
 };

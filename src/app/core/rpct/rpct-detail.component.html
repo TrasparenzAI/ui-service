@@ -264,7 +264,7 @@
 
         <!-- AT map (spec 008; issue #65 punti 4 e 5) -->
         <div class="rpct-tool" [class.rpct-tool--warn]="atMapState?.state === 'absent' || atMapState?.state === 'invalid'">
-          <div class="rpct-tool-title">AT map <button type="button" class="rpct-info" [itTooltip]="t.atMap" aria-label="Informazioni"><it-icon name="info-circle" size="sm"></it-icon></button></div>
+          <div class="rpct-tool-title">AT map</div>
           @switch (atMapState?.state) {
             @case (undefined) {
               <p class="rpct-tool-text"><span class="rpct-spin" role="status" aria-label="Caricamento in corso"></span> Caricamento in corso…</p>
