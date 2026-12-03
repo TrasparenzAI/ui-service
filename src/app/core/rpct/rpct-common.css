@@ -5,11 +5,17 @@
   --rpct-muted-ink: #3d4a55;
   --rpct-line: #d9dadb;
   --rpct-line-soft: #e3e7ea;
+  /* Spec 018: colori di marca dal tema (THEME → tema-*.css → --bs-primary) */
   --rpct-primary: var(--bs-primary, #13753a);
-  --rpct-primary-dark: #0b4521;
-  --rpct-ok: #006644;
-  --rpct-green-bg: #e3f2e8;
-  --rpct-green-border: #b8dcc6;
+  --rpct-primary-dark: color-mix(in srgb, var(--rpct-primary) 65%, #000);
+  --rpct-primary-bg: color-mix(in srgb, var(--rpct-primary) 12%, #fff);
+  --rpct-primary-border: color-mix(in srgb, var(--rpct-primary) 32%, #fff);
+  /* Spec 018: colori di stato "ok" uguali in ogni tema (verde = presente, arancio = mancante) */
+  --rpct-ok: var(--bs-success, #008055);
+  --rpct-ok-dark: color-mix(in srgb, var(--rpct-ok) 70%, #000);
+  --rpct-ok-bg: color-mix(in srgb, var(--rpct-ok) 11%, #fff);
+  --rpct-ok-soft: color-mix(in srgb, var(--rpct-ok) 5%, #fff);
+  --rpct-ok-border: color-mix(in srgb, var(--rpct-ok) 32%, #fff);
   /* Issue #65 (1): arancio semitrasparente per evidenziare le difformità */
   --rpct-warn: #ed6c02;
   --rpct-warn-text: #8a3a00;

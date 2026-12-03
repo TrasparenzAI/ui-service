@@ -2,7 +2,6 @@
 .atm { width: 100%; padding: 32px 24px 64px; box-sizing: border-box; font-size: 17px; }
 
 .atm-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 12px 24px; margin-bottom: 28px; }
-.atm-eyebrow { font-size: 16px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--rpct-primary); }
 .atm-title { font-size: clamp(28px, 4vw, 40px); font-weight: 700; line-height: 1.15; margin: 2px 0 6px; }
 .atm-sub { font-size: 17px; color: #4a5a68; margin: 0; max-width: 62ch; }
 .atm-updated { font-size: 15px; color: #3d4a55; }
@@ -21,8 +20,8 @@
 .atm-tile-k { font-size: 14px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: #4a5a68; }
 .atm-tile-v { font-size: 34px; font-weight: 700; line-height: 1.1; font-variant-numeric: tabular-nums; }
 .atm-tile-s { font-size: 15px; color: #3d4a55; }
-.atm-tile--ok { border-left-color: var(--rpct-primary); }
-.atm-tile--ok .atm-tile-v { color: var(--rpct-primary); }
+.atm-tile--ok { border-left-color: var(--rpct-ok); }
+.atm-tile--ok .atm-tile-v { color: var(--rpct-ok); }
 .atm-tile--warn { background: var(--rpct-warn-bg-soft); border-left-color: var(--rpct-warn); }
 .atm-tile--warn:hover { background: rgba(237, 108, 2, .12); }
 .atm-tile--warn .atm-tile-v { color: var(--rpct-warn-strong); }
@@ -31,7 +30,7 @@
 /* §4.2 Barra delle proporzioni */
 .atm-bar { display: flex; height: 14px; border-radius: 7px; overflow: hidden; background: #e3e7ea; }
 .atm-seg { display: block; height: 100%; }
-.atm-seg--ok { background: #13753a; }
+.atm-seg--ok { background: var(--rpct-ok); }
 .atm-seg--inv { background: #f6b26b; }
 .atm-seg--no { background: #a84400; }
 .atm-seg--none { background: #b6c2cc; }
@@ -43,6 +42,7 @@
 .atm-filters { display: flex; flex-wrap: wrap; gap: 14px 20px; margin-bottom: 14px; }
 .atm-field { display: flex; flex-direction: column; gap: 4px; flex: 0 1 300px; min-width: 0; }
 .atm-field--search { flex: 1 1 360px; }
+.atm-csv { align-self: flex-end; margin-left: auto; white-space: nowrap; }
 .atm-field label { font-size: 16px; font-weight: 700; color: #3d4a55; }
 .atm-field input, .atm-field select { width: 100%; box-sizing: border-box; font-size: 18px; padding: 9px 12px; border: 1px solid #5d7083; border-radius: 4px; background: #fff; color: #1a1a1a; }
 .atm-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
@@ -70,7 +70,7 @@
 
 /* §2 Badge di stato */
 .atm-badge { display: inline-flex; gap: 6px; font-size: 15px; font-weight: 700; padding: 3px 10px; border-radius: 4px; white-space: nowrap; }
-.atm-badge[data-stato="PRESENTE"] { background: #13753a; color: #fff; }
+.atm-badge[data-stato="PRESENTE"] { background: var(--rpct-ok); color: #fff; }
 .atm-badge[data-stato="SCHEMA_NON_VALIDO"] { background: rgba(237, 108, 2, .16); border: 1px solid rgba(237, 108, 2, .55); color: #8a3a00; }
 .atm-badge[data-stato="NON_PRESENTE"] { background: #a84400; color: #fff; }
 .atm-badge[data-stato="NON_VERIFICATA"] { background: #e3e7ea; color: #3d4a55; }

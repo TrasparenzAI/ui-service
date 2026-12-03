@@ -115,33 +115,32 @@
               }
             </section>
 
-            <!-- Spec 014: Andamento con selettore Per anno / Ultimi 12 mesi / Ultimo mese -->
+            <!-- Spec 014: Andamento con selettore Ultimo anno / Ultimo mese -->
             <section class="rpct-card rpct-card--trend" #trendCard>
               <div>
                 <h2 class="rpct-card-title">Andamento <button type="button" class="rpct-info" [itTooltip]="t.andamento" aria-label="Informazioni"><it-icon name="info-circle" size="sm"></it-icon></button></h2>
                 <div class="rpct-card-sub">Sezioni presenti nel tempo</div>
               </div>
               <div class="rpct-seg" role="group" aria-label="Periodo del grafico">
-                <button type="button" [attr.aria-pressed]="trendView === 'anno'" (click)="setTrendView('anno')">Per anno</button>
-                <button type="button" [attr.aria-pressed]="trendView === 'mesi12'" (click)="setTrendView('mesi12')">Ultimi 12 mesi</button>
+                <button type="button" [attr.aria-pressed]="trendView === 'mesi12'" (click)="setTrendView('mesi12')">Ultimo anno</button>
                 <button type="button" [attr.aria-pressed]="trendView === 'mese'" (click)="setTrendView('mese')">Ultimo mese</button>
               </div>
               @if (trendLoading) {
                 <p class="rpct-empty"><span class="rpct-spin" role="status" aria-label="Caricamento in corso"></span> Caricamento dello storico…</p>
               } @else if (trend) {
                 <svg class="rpct-trend" [attr.viewBox]="'0 0 ' + trend.width + ' ' + trend.height" role="img" [attr.aria-label]="trend.aria">
-                  <line [attr.x1]="trend.left" [attr.x2]="trend.width - trend.right" [attr.y1]="trend.hiY" [attr.y2]="trend.hiY" stroke="#b8dcc6" stroke-dasharray="4 4"></line>
+                  <line [attr.x1]="trend.left" [attr.x2]="trend.width - trend.right" [attr.y1]="trend.hiY" [attr.y2]="trend.hiY" class="rpct-trend-total" stroke-dasharray="4 4"></line>
                   <line [attr.x1]="trend.left" [attr.x2]="trend.width - trend.right" [attr.y1]="trend.loY" [attr.y2]="trend.loY" stroke="#e3e7ea"></line>
                   <text [attr.x]="trend.left - 22" [attr.y]="trend.hiY" text-anchor="end" dominant-baseline="middle" class="rpct-trend-label">{{ trend.hi }}</text>
                   <text [attr.x]="trend.left - 22" [attr.y]="trend.loY" text-anchor="end" dominant-baseline="middle" class="rpct-trend-label">{{ trend.lo }}</text>
                   @if (trend.running) {
                     <g class="rpct-trend-running">
                       <title>{{ trend.running.title }}</title>
-                      <line [attr.x1]="trend.running.x" [attr.x2]="trend.running.x" [attr.y1]="trend.hiY - 4" [attr.y2]="trend.loY" stroke="#13753a" stroke-width="2" stroke-dasharray="4 4"></line>
+                      <line [attr.x1]="trend.running.x" [attr.x2]="trend.running.x" [attr.y1]="trend.hiY - 4" [attr.y2]="trend.loY" class="rpct-trend-run-line" stroke-width="2" stroke-dasharray="4 4"></line>
                       <line [attr.x1]="trend.running.fromX" [attr.x2]="trend.running.x" [attr.y1]="trend.running.y" [attr.y2]="trend.running.y" stroke="#6b7b88" stroke-width="2" stroke-dasharray="4 4"></line>
-                      <circle [attr.cx]="trend.running.x" [attr.cy]="trend.running.y" r="9" fill="#13753a" class="rpct-trend-pulse"></circle>
-                      <circle [attr.cx]="trend.running.x" [attr.cy]="trend.running.y" r="5" fill="#13753a" stroke="#fff" stroke-width="1.5"></circle>
-                      <path [attr.d]="trend.running.tag" fill="#e3f2e8" stroke="#13753a" stroke-linejoin="round"></path>
+                      <circle [attr.cx]="trend.running.x" [attr.cy]="trend.running.y" r="9" class="rpct-trend-run-dot rpct-trend-pulse"></circle>
+                      <circle [attr.cx]="trend.running.x" [attr.cy]="trend.running.y" r="5" class="rpct-trend-run-dot" stroke="#fff" stroke-width="1.5"></circle>
+                      <path [attr.d]="trend.running.tag" class="rpct-trend-run-tag" stroke-linejoin="round"></path>
                       <text [attr.x]="trend.running.labelX" [attr.y]="trend.running.labelY" text-anchor="middle" dominant-baseline="middle" class="rpct-trend-running-label">in corso</text>
                     </g>
                   }
@@ -149,7 +148,7 @@
                     <polyline fill="none" stroke="#6b7b88" stroke-width="2" stroke-linejoin="round" [attr.points]="seg"></polyline>
                   }
                   @for (p of trend.points; track $index; let last = $last) {
-                    <circle [attr.cx]="p.x" [attr.cy]="p.y" [attr.r]="last ? 6 : 4.5" [attr.fill]="p.warn ? '#ed6c02' : '#13753a'" stroke="#fff" stroke-width="2"><title>{{ p.title }}</title></circle>
+                    <circle [attr.cx]="p.x" [attr.cy]="p.y" [attr.r]="last ? 6 : 4.5" class="rpct-trend-pt" [class.rpct-trend-pt--warn]="p.warn" stroke="#fff" stroke-width="2"><title>{{ p.title }}</title></circle>
                   }
                   @for (slot of trend.slots; track $index) {
                     @if (slot.showLabel) {
@@ -165,10 +164,6 @@
                 <span><i class="rpct-dot rpct-dot--ok" aria-hidden="true"></i>Tutte le sezioni presenti</span>
                 <!-- Una "i" per vista, ognuna con il suo testo fisso -->
                 @switch (trendView) {
-                  @case ('anno') {
-                    <span class="rpct-legend-note">Ultima scansione di ogni anno
-                      <button type="button" class="rpct-info" [itTooltip]="t.trendAnno" aria-label="Informazioni"><it-icon name="info-circle" size="sm"></it-icon></button></span>
-                  }
                   @case ('mesi12') {
                     <span class="rpct-legend-note">Ultima scansione di ogni mese
                       <button type="button" class="rpct-info" [itTooltip]="t.trendMesi12" aria-label="Informazioni"><it-icon name="info-circle" size="sm"></it-icon></button></span>

@@ -26,7 +26,7 @@
   display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px;
   padding: 18px 12px; border-bottom: 1px solid #d9dadb; cursor: pointer; color: inherit; text-decoration: none;
 }
-.rpct-row:hover { background: #f5f8f6; color: inherit; }
+.rpct-row:hover { background: #f4f6f8; color: inherit; }
 /* Spec 014 / issue #65 (1): riga con sezioni mancanti in arancio semitrasparente */
 .rpct-row--warn { background: var(--rpct-warn-bg-soft); box-shadow: inset 4px 0 0 var(--rpct-warn); }
 .rpct-row--warn:hover { background: rgba(237, 108, 2, .12); }
@@ -39,11 +39,11 @@
 
 .rpct-col-date { flex: 0 0 170px; font-size: 16px; }
 .rpct-sub { font-size: 14px; color: #5d7083; }
-.rpct-running { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; color: #0b4521; font-weight: 600; }
+.rpct-running { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; color: var(--rpct-primary-dark); font-weight: 600; }
 
 .rpct-col-ok { flex: 0 0 180px; font-size: 15px; }
 .rpct-progress { height: 4px; background: #e3e7ea; margin-top: 6px; border-radius: 2px; }
-.rpct-progress-bar { height: 4px; background: var(--bs-success, #008055); border-radius: 2px; }
+.rpct-progress-bar { height: 4px; background: var(--rpct-ok); border-radius: 2px; }
 
 .rpct-col-ko { flex: 0 0 150px; }
 

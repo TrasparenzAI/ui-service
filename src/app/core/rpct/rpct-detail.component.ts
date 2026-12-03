@@ -39,9 +39,9 @@ interface DetailData {
 }
 
 /** Spec 014: viste del grafico "Andamento". */
-export type RpctTrendView = 'anno' | 'mesi12' | 'mese';
+export type RpctTrendView = 'mesi12' | 'mese';
 
-/** Spec 014: posizione sull'asse del grafico (un anno, un mese o una scansione). */
+/** Spec 014: posizione sull'asse del grafico (un mese o una scansione). */
 interface TrendSlot {
   x: number;
   label: string;
@@ -373,9 +373,15 @@ export class RpctDetailComponent implements OnInit, OnDestroy {
       });
   }
 
-  /** Spec 014: tutte le scansioni completate (dalla più recente), per il grafico Andamento. */
+  /**
+   * Spec 014: scansioni completate (dalla più recente) che il grafico Andamento può mostrare:
+   * solo dal primo giorno di 11 mesi fa, il periodo della vista più ampia ("Ultimo anno").
+   * Le scansioni più vecchie non servono e i loro conteggi non vengono scaricati.
+   */
   private get completedRows(): HistoryRow[] {
-    return this.historyRows.filter(row => row.status === Status.COMPLETED);
+    const now = new Date();
+    const from = new Date(now.getFullYear(), now.getMonth() - 11, 1).getTime();
+    return this.historyRows.filter(row => row.status === Status.COMPLETED && row.startTime?.getTime() >= from);
   }
 
   /** Spec 014: ricalcola il grafico Andamento quando sono arrivati tutti i conteggi delle scansioni completate. */
@@ -393,7 +399,7 @@ export class RpctDetailComponent implements OnInit, OnDestroy {
     this.trend = this.buildTrend(this.trendView);
   }
 
-  /** Spec 014: cambio della vista del grafico (Per anno / Ultimi 12 mesi / Ultimo mese). */
+  /** Spec 014: cambio della vista del grafico (Ultimo anno / Ultimo mese). */
   setTrendView(view: RpctTrendView): void {
     this.trendView = view;
     if (!this.trendLoading) this.trend = this.buildTrend(view);
@@ -403,15 +409,6 @@ export class RpctDetailComponent implements OnInit, OnDestroy {
   private trendSlots(view: RpctTrendView): { label: string; title: string; scan: ScanCounts | null }[] {
     const scans = this.scanCounts; // dalla più recente
     const now = new Date();
-    if (view === 'anno') {
-      if (!scans.length) return [];
-      const first = scans[scans.length - 1].date.getFullYear();
-      const slots: { label: string; title: string; scan: ScanCounts | null }[] = [];
-      for (let year = first; year <= now.getFullYear(); year++) {
-        slots.push({ label: `${year}`, title: `${year}`, scan: scans.find(s => s.date.getFullYear() === year) || null });
-      }
-      return slots;
-    }
     if (view === 'mesi12') {
       const slots: { label: string; title: string; scan: ScanCounts | null }[] = [];
       for (let i = 11; i >= 0; i--) {
@@ -433,14 +430,12 @@ export class RpctDetailComponent implements OnInit, OnDestroy {
     const raw = this.trendSlots(view);
     const withData = raw.filter(slot => !!slot.scan);
     if (!withData.length) return null;
-    // Spec 014: posizione della scansione in corso (anno, mese o nuova data in coda)
+    // Spec 014: posizione della scansione in corso (mese o nuova data in coda)
     const started = this.runningKind ? this.runningStartedAt : null;
     let runningIndex = -1;
     if (started) {
       const now = new Date();
-      if (view === 'anno') {
-        runningIndex = raw.findIndex(slot => slot.label === `${started.getFullYear()}`);
-      } else if (view === 'mesi12') {
+      if (view === 'mesi12') {
         const diff = (now.getFullYear() - started.getFullYear()) * 12 + now.getMonth() - started.getMonth();
         runningIndex = diff >= 0 && diff < 12 ? 11 - diff : -1;
       } else {

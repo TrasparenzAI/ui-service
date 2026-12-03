@@ -5,7 +5,7 @@
   width: 16px;
   height: 16px;
   box-sizing: border-box;
-  border: 2px solid #b8dcc6;
+  border: 2px solid color-mix(in srgb, var(--bs-primary, #13753a) 30%, #fff);
   border-top-color: var(--bs-primary, #13753a);
   border-radius: 50%;
   vertical-align: middle;

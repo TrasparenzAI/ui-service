@@ -42,7 +42,7 @@ export class AtmapMonitorComponent implements OnInit, OnDestroy {
   readonly statoLabel = ATMAP_STATO_LABEL;
   readonly statoIcon = ATMAP_STATO_ICON;
   readonly filtroLabel: Record<AtmapFiltro, string> = {
-    tutte: 'Tutte', con: 'Con AT map', senza: 'Senza AT map', invalido: 'Schema non valido', nonverificate: 'Non verificate'
+    tutte: 'Tutte', con: 'Con AT map', senza: 'Senza AT map', invalido: 'Schema non valido', nonverificate: 'Non verificabili'
   };
 
   loading = true;
@@ -59,7 +59,8 @@ export class AtmapMonitorComponent implements OnInit, OnDestroy {
   pa: string | null = null;
 
   // Valori calcolati
-  tipologie: string[] = [];
+  /** Tipologie per il filtro: codice categoria IPA e descrizione. */
+  tipologie: { codice: string; label: string }[] = [];
   summary = { totale: 0, presente: 0, invalido: 0, nonPresente: 0, nonVerificata: 0, con: 0 };
   counts: Record<AtmapFiltro, number> = { tutte: 0, con: 0, senza: 0, invalido: 0, nonverificate: 0 };
   filtered: AtmapMonitorRow[] = [];
@@ -114,8 +115,10 @@ export class AtmapMonitorComponent implements OnInit, OnDestroy {
     this.monitorService.load((done, total) => this.progress = { done, total }).pipe(takeUntil(this.destroy$)).subscribe({
       next: data => {
         this.data = data;
-        this.tipologie = [...new Set(data.rows.map(r => r.tipologia).filter(t => t !== '—'))]
-          .sort((a, b) => a.localeCompare(b, 'it'));
+        const byCode = new Map<string, string>();
+        data.rows.forEach(r => { if (r.codiceTipologia) byCode.set(r.codiceTipologia, r.tipologia); });
+        this.tipologie = [...byCode].map(([codice, label]) => ({ codice, label }))
+          .sort((a, b) => a.codice.localeCompare(b.codice, 'it', { numeric: true }));
         this.loading = false;
         this.recompute();
       },
@@ -144,7 +147,7 @@ export class AtmapMonitorComponent implements OnInit, OnDestroy {
     this.summary = s;
 
     const q = normalizeSearch(this.q.trim());
-    const base = rows.filter(r => (!q || r.search.includes(q)) && (!this.tipo || r.tipologia === this.tipo));
+    const base = rows.filter(r => (!q || r.search.includes(q)) && (!this.tipo || r.codiceTipologia === this.tipo));
     const counts: Record<AtmapFiltro, number> = { tutte: base.length, con: 0, senza: 0, invalido: 0, nonverificate: 0 };
     base.forEach(r => FILTRI.slice(1).forEach(f => { if (matches(r.stato, f)) counts[f]++; }));
     this.counts = counts;
@@ -197,7 +200,7 @@ export class AtmapMonitorComponent implements OnInit, OnDestroy {
 
   get barAria(): string {
     const s = this.summary;
-    return `Presente ${s.presente}, Schema non valido ${s.invalido}, Non presente ${s.nonPresente}, Non verificata ${s.nonVerificata}`;
+    return `Presente ${s.presente}, Schema non valido ${s.invalido}, Non presente ${s.nonPresente}, Non verificabile ${s.nonVerificata}`;
   }
 
   // ---- Azioni (aggiornano l'URL; il resto segue da queryParamMap) ----
@@ -243,6 +246,33 @@ export class AtmapMonitorComponent implements OnInit, OnDestroy {
     row.ultimoControllo = record.updatedAt || record.createdAt;
     row.errorMessage = record.errorMessage;
     this.recompute();
+  }
+
+  /** Codice della tipologia seguito dalla descrizione (es. "L6 – Comuni e loro Consorzi e Associazioni"). */
+  tipologiaConCodice(codice: string | null, label: string): string {
+    return codice && codice !== label ? `${codice} – ${label}` : label;
+  }
+
+  /** Scarica in CSV le amministrazioni che rispettano ricerca e filtri attivi (tutte le pagine). */
+  downloadCsv(): void {
+    const header = ['Codice IPA', 'Amministrazione', 'Codice tipologia', 'Tipologia', 'Stato AT map',
+      'Individuata tramite', 'URL AT map', 'Ultimo controllo', 'Errore'];
+    const lines = this.filtered.map(r => [
+      r.codiceIpa, r.nome, r.codiceTipologia || '', r.tipologia === '—' ? '' : r.tipologia, this.statoLabel[r.stato],
+      r.tramite || '', r.url || '', r.ultimoControllo ? r.ultimoControllo.substring(0, 10) : '', r.errorMessage || ''
+    ]);
+    const cell = (s: string) => {
+      return /[";\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+    };
+    const csv = [header, ...lines].map(l => l.map(cell).join(';')).join('\r\n');
+    // BOM: Excel apre correttamente le lettere accentate
+    const blob = new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `monitoraggio-atmap-${new Date().toISOString().substring(0, 10)}.csv`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url));
   }
 
   nameId(row: AtmapMonitorRow): string {

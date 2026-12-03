@@ -18,10 +18,10 @@
 
 /* Riquadro di stato, colorato per stato */
 .atp-sum { border: 1px solid #d9dadb; border-left: 6px solid #8a9aa8; border-radius: 4px; background: #f6f8f7; padding: 18px 20px; display: flex; flex-direction: column; gap: 14px; margin-bottom: 28px; }
-.atp-sum[data-stato="PRESENTE"] { border-color: var(--rpct-green-border); border-left-color: var(--rpct-primary); background: #f3f9f5; }
+.atp-sum[data-stato="PRESENTE"] { border-color: var(--rpct-ok-border); border-left-color: var(--rpct-ok); background: var(--rpct-ok-soft); }
 .atp-sum[data-stato="SCHEMA_NON_VALIDO"], .atp-sum[data-stato="NON_PRESENTE"] { border-color: var(--rpct-warn-border); border-left-color: var(--rpct-warn); background: rgba(237, 108, 2, .07); }
 .atp-badge { align-self: flex-start; display: inline-flex; gap: 6px; font-size: 17px; font-weight: 700; padding: 4px 12px; border-radius: 4px; }
-.atp-badge[data-stato="PRESENTE"] { background: #13753a; color: #fff; }
+.atp-badge[data-stato="PRESENTE"] { background: var(--rpct-ok); color: #fff; }
 .atp-badge[data-stato="SCHEMA_NON_VALIDO"] { background: rgba(237, 108, 2, .16); border: 1px solid rgba(237, 108, 2, .55); color: #8a3a00; }
 .atp-badge[data-stato="NON_PRESENTE"] { background: #a84400; color: #fff; }
 .atp-badge[data-stato="NON_VERIFICATA"] { background: #e3e7ea; color: #3d4a55; }

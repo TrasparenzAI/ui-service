@@ -11,10 +11,10 @@
 .rpct-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-top: 10px; font-size: 17px; color: #4a5a68; }
 .rpct-chip-code { font: 500 15px var(--bs-font-monospace, 'Roboto Mono', monospace); background: #eef1ee; color: #1a1a1a; padding: 3px 10px; border-radius: 4px; }
 
-.rpct-at-sum { border: 1px solid var(--rpct-green-border); border-left: 6px solid var(--rpct-primary); border-radius: 4px; background: #f3f9f5; padding: 24px 28px; display: flex; flex-direction: column; gap: 22px; margin-bottom: 40px; }
+.rpct-at-sum { border: 1px solid var(--rpct-ok-border); border-left: 6px solid var(--rpct-ok); border-radius: 4px; background: var(--rpct-ok-soft); padding: 24px 28px; display: flex; flex-direction: column; gap: 22px; margin-bottom: 40px; }
 .rpct-at-sum--warn { border-color: var(--rpct-warn-border); border-left-color: var(--rpct-warn); background: rgba(237, 108, 2, .08); }
 .rpct-at-state { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; }
-.rpct-at-badge { display: inline-flex; align-items: center; gap: 8px; background: var(--rpct-primary); color: #fff; font-size: 19px; font-weight: 700; padding: 6px 16px; border-radius: 4px; }
+.rpct-at-badge { display: inline-flex; align-items: center; gap: 8px; background: var(--rpct-ok); color: #fff; font-size: 19px; font-weight: 700; padding: 6px 16px; border-radius: 4px; }
 .rpct-at-sum--warn .rpct-at-badge { background: var(--rpct-warn-strong); }
 .rpct-at-sentence { font-size: 19px; }
 .rpct-k { font-size: 15px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: #4a5a68; }
@@ -24,7 +24,7 @@
 .rpct-file-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-top: 6px; }
 .rpct-file-url { flex: 1 1 320px; min-width: 0; font: 500 19px var(--bs-font-monospace, 'Roboto Mono', monospace); overflow-wrap: anywhere; }
 .rpct-file-actions { display: flex; gap: 8px; flex-wrap: wrap; }
-.rpct-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 18px 24px; border-top: 1px solid var(--rpct-green-border); padding-top: 20px; }
+.rpct-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 18px 24px; border-top: 1px solid var(--rpct-ok-border); padding-top: 20px; }
 .rpct-at-sum--warn .rpct-facts { border-top-color: rgba(237, 108, 2, .3); }
 .rpct-searched-box { display: flex; flex-direction: column; gap: 6px; line-height: 1.5; }
 .rpct-searched { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0; }

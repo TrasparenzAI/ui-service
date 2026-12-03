@@ -4,7 +4,7 @@
 .rpct-empty { color: #5d7083; margin: 12px 0 0; }
 
 .rpct-back { display: inline-flex; font-size: 16px; font-weight: 600; text-decoration: none; margin-bottom: 12px; color: var(--bs-primary, #13753a); }
-.rpct-back:hover { color: #0b4521; }
+.rpct-back:hover { color: var(--rpct-primary-dark); }
 
 .rpct-dhead { margin-bottom: 28px; padding-bottom: 20px; border-bottom: 1px solid #e3e7ea; }
 .rpct-dtitle { font-size: clamp(26px, 3.6vw, 36px); font-weight: 700; line-height: 1.25; margin: 0; }
@@ -30,7 +30,7 @@
 .rpct-gauge { width: 80%; margin: 8px auto 0; }
 .rpct-report ::ng-deep .chart-container { background: transparent !important; box-shadow: none !important; }
 .rpct-report ::ng-deep .chart-container > .bg-dark { display: none !important; }
-.rpct-report ::ng-deep .chart-container .font-monospace { font: 600 17px var(--bs-font-monospace, 'Roboto Mono', monospace); color: #109444; }
+.rpct-report ::ng-deep .chart-container .font-monospace { font: 600 17px var(--bs-font-monospace, 'Roboto Mono', monospace); color: var(--rpct-ok); }
 .rpct-report ::ng-deep .chart-container > .h6 { margin-top: 6px; }
 
 
@@ -42,7 +42,7 @@
   align-items: center; gap: 8px 16px; padding: 12px 8px; border-bottom: 1px solid #d9dadb; font-size: 16px;
 }
 .rpct-hrow--head { padding-top: 10px; padding-bottom: 10px; font-size: 13px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: #5d7083; }
-.rpct-hrow--running { background: #e3f2e8; border-bottom-color: #b8dcc6; }
+.rpct-hrow--running { background: var(--rpct-primary-bg); border-bottom-color: var(--rpct-primary-border); }
 .rpct-h-state { font-size: 15px; }
 .rpct-h-ko { white-space: nowrap; }
 .rpct-h-link { justify-self: end; font-weight: 600; font-size: 15px; text-decoration: none; white-space: nowrap; }
@@ -53,7 +53,7 @@
   .rpct-h-link { margin-left: auto; }
 }
 .rpct-disabled { color: #9aa5ae; cursor: not-allowed; }
-.rpct-running { display: inline-flex; align-items: center; gap: 8px; color: #0b4521; font-weight: 600; }
+.rpct-running { display: inline-flex; align-items: center; gap: 8px; color: var(--rpct-primary-dark); font-weight: 600; }
 
 .rpct-chip { border: 1px solid #8a9aa8; color: #3d4a55; font-size: 13px; font-weight: 600; padding: 1px 8px; border-radius: 12px; white-space: nowrap; }
 .rpct-chip--primary { border-color: var(--bs-primary, #13753a); color: var(--bs-primary, #13753a); }
@@ -71,13 +71,13 @@
 .rpct-tool--warn .rpct-tool-text { color: #3d4a55; }
 /* Issue #65 (5): stato dell'AT map leggibile, in grassetto e su sfondo pieno */
 .rpct-atmap-state { display: flex; width: 100%; box-sizing: border-box; justify-content: center; align-items: center; gap: 8px; margin: 12px 0 16px; padding: 6px 16px; border-radius: 4px; background: #e3e7ea; color: #3d4a55; font-size: 19px; font-weight: 700; }
-.rpct-atmap-state--ok { background: var(--rpct-primary); color: #fff; }
+.rpct-atmap-state--ok { background: var(--rpct-ok); color: #fff; }
 .rpct-atmap-state--warn { background: var(--rpct-warn-strong); color: #fff; margin-bottom: 8px; }
 .rpct-badge-img { display: block; width: 100%; height: auto; margin: 12px 0 16px; border-radius: 4px; background: #f6f8f7; }
 .rpct-tool-actions { display: flex; flex-direction: column; gap: 8px; }
 .rpct-tool-title { font-size: 18px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
 .rpct-tool-text { margin: 4px 0 16px; font-size: 15px; color: #5d7083; line-height: 1.4; }
-.rpct-alert-running { display: flex; gap: 10px; align-items: flex-start; background: #e3f2e8; border-radius: 4px; padding: 12px; margin: 8px 0 16px; color: #0b4521; font-size: 15px; }
+.rpct-alert-running { display: flex; gap: 10px; align-items: flex-start; background: var(--rpct-primary-bg); border-radius: 4px; padding: 12px; margin: 8px 0 16px; color: var(--rpct-primary-dark); font-size: 15px; }
 .rpct-alert-spin { margin-top: 3px; }
 .rpct-alert-warning { background: #fff4e5; color: #5c3a00; border-radius: 4px; padding: 12px; margin: 8px 0 16px; font-size: 14px; line-height: 1.4; }
 .rpct-link-btn { background: none; border: 0; padding: 0; margin-left: 4px; color: var(--bs-primary, #13753a); font-weight: 600; text-decoration: underline; cursor: pointer; }

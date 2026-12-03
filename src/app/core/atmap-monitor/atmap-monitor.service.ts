@@ -18,7 +18,7 @@ export const ATMAP_STATO_LABEL: Record<AtmapStato, string> = {
   PRESENTE: 'Presente',
   SCHEMA_NON_VALIDO: 'Schema non valido',
   NON_PRESENTE: 'Non presente',
-  NON_VERIFICATA: 'Non verificata'
+  NON_VERIFICATA: 'Non verificabile'
 };
 
 export const ATMAP_STATO_ICON: Record<AtmapStato, string> = {
@@ -32,6 +32,8 @@ export const ATMAP_STATO_ICON: Record<AtmapStato, string> = {
 export interface AtmapMonitorRow {
   codiceIpa: string;
   nome: string;
+  /** Codice categoria IPA (es. L6), null se assente. */
+  codiceTipologia: string | null;
   tipologia: string;
   stato: AtmapStato;
   recordId: number | null;
@@ -186,6 +188,7 @@ export class AtmapMonitorService {
     return {
       codiceIpa: company.codiceIpa,
       nome,
+      codiceTipologia: company.codiceCategoria || null,
       tipologia: tipologiaLabel(company.codiceCategoria),
       stato: atmapStato(record),
       recordId: record?.id ?? null,
