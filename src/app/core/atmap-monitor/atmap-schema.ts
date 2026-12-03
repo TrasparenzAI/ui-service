@@ -1,10 +1,29 @@
 import { RpctAtMapEntry } from '../rpct/rpct-atmap-parser';
 
 /**
- * Spec 016 (D-D): voci dell'AT map (schema ANAC v2.0, contenitore at_art2_bis_c1), raggruppate come
- * l'albero di Amministrazione Trasparente (D.Lgs. 33/2013).
- * TODO(schema): nel progetto non c'è la definizione ufficiale dello schema ANAC. Questo elenco è ricavato
- * dai file AT map validi raccolti dalla piattaforma (novembre 2026); sostituirlo con lo schema ufficiale.
+ * Spec 016 (D-D): voci dell'AT map raggruppate come l'albero di Amministrazione Trasparente (D.Lgs. 33/2013).
+ * Usate dal Monitoraggio AT map per la colonna "Sezioni mappate" e per l'albero del pannello di dettaglio.
+ *
+ * Come è stato costruito: l'elenco (68 voci) è ricavato dai file AT map validi raccolti dalla piattaforma
+ * (novembre 2026), molti dei quali usano il contenitore at_art2_bis_c1 e nomi di voce di una versione
+ * precedente dello schema. Nessun servizio interno conosce l'elenco ufficiale delle sezioni: il
+ * result-service salva solo il file e l'esito (valid), il flusso at_map_workflow controlla solo che il file
+ * sia un XML/JSON leggibile con le parole chiave attese.
+ *
+ * Differenze note con lo schema ufficiale ANAC v2.0 (template urlmap-c1.v2.0, pubbliche amministrazioni):
+ * 62 voci in comune; 13 voci solo in ANAC (es. piao_yyyy, titolari_incarichi_politici, oiv,
+ * posizioni_organizzative); 6 solo qui, con nomi precedenti (es.
+ * piano_triennale_prevenzione_corruzione_e_trasparenza, IBAN_e_pagamenti_informatici).
+ * Lo schema v2.0 prevede la radice at_map e un contenitore per tipo di ente (amm_pubbliche,
+ * enti_societa_c2, enti_societa_c3, ordini_collegi).
+ *
+ * TODO(schema): da valutare come definire l'elenco delle sezioni, senza chiamate a servizi ANAC
+ * dall'applicazione. Possibili strade:
+ * - copiare nel codice lo schema ufficiale v2.0 (una volta, aggiornandolo a mano alle nuove versioni),
+ *   con un elenco per tipo di ente e il riconoscimento dei nomi precedenti ancora usati dagli enti;
+ * - spostare l'elenco nel backend (es. result-service o configurazione), così UI e flusso di scansione
+ *   usano la stessa definizione e la validazione delle voci si fa una volta sola;
+ * - lasciare questo elenco ricavato dai file, accettando che alcune voci v2.0 risultino "altre voci".
  */
 export interface AtmapSchemaNode {
   key: string;
