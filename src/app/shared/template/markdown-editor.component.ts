@@ -1,4 +1,5 @@
 import { BreakpointObserver, Breakpoints } from '@angular/cdk/layout';
+import DOMPurify from 'dompurify';
 import {
   Component,
   OnDestroy,
@@ -123,14 +124,15 @@ export class MarkdownEditorComponent
         sideBySideFullscreen: false,
 
         previewRender: (plainText: string) => {
-          return marked.parse(plainText, {
+          const html = marked.parse(plainText, {
             highlight: (code: string, lang: string) => {
               if (lang && hljs.getLanguage(lang)) {
                 return hljs.highlight(code, { language: lang }).value;
               }
               return hljs.highlightAuto(code).value;
             },
-          });
+          }) as string;
+          return DOMPurify.sanitize(html);
         },
 
         toolbar: [
