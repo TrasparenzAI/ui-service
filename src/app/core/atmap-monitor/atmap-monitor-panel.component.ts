@@ -3,7 +3,7 @@ import {
 } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Subject, Subscription, timer } from 'rxjs';
-import { filter, switchMap, take, takeUntil } from 'rxjs/operators';
+import { filter, switchMap, take, takeUntil, tap } from 'rxjs/operators';
 import { RpctAtMap } from '../rpct/rpct-atmap.service';
 import { parseAtMapContent } from '../rpct/rpct-atmap-parser';
 import { RpctScanService } from '../rpct/rpct-scan.service';
@@ -14,6 +14,8 @@ import { AtmapTree, AtmapTreeNode, buildAtmapTree } from './atmap-schema';
 
 /** Spec 016 (D-G): intervallo di controllo della scansione avviata da "Verifica di nuovo". */
 const POLLING_MS = 15000;
+/** Spec 020 (FR-002): letture dello stato fallite di fila prima di smettere di attendere (~1 minuto). */
+const MAX_STATUS_ERRORS = 4;
 
 /**
  * Spec 016 §7: pannello laterale con stato, dati e albero dell'AT map di un'amministrazione.
@@ -146,19 +148,29 @@ export class AtmapMonitorPanelComponent implements OnChanges, AfterViewInit, OnD
           this.checkError = 'Impossibile avviare la verifica.';
           return;
         }
+        // Spec 020 (FR-002): stop dopo MAX_STATUS_ERRORS letture fallite di fila; PAUSED è ancora in corso
+        let errors = 0;
         this.pollingSub = timer(POLLING_MS, POLLING_MS).pipe(
           switchMap(() => this.scanService.status(workflowId)),
-          filter(workflow => !!workflow && !workflow.isRunning),
+          tap(workflow => errors = workflow ? 0 : errors + 1),
+          filter(workflow => errors >= MAX_STATUS_ERRORS || (!!workflow && !workflow.isRunning && !workflow.isPaused)),
           take(1),
-          switchMap(() => this.monitorService.lastOf(codiceIpa)),
           takeUntil(this.destroy$)
-        ).subscribe(record => {
-          this.checking = false;
-          if (codiceIpa === this.row.codiceIpa) {
+        ).subscribe(workflow => {
+          if (!workflow) {
+            this.checking = false;
+            this.checkError = 'Impossibile seguire la verifica: riprova più tardi.';
+            return;
+          }
+          const failed = workflow.isFailed || workflow.isTerminated;
+          this.monitorService.lastOf(codiceIpa).pipe(takeUntil(this.destroy$)).subscribe(record => {
+            this.checking = false;
+            if (codiceIpa !== this.row.codiceIpa) return;
+            if (failed) this.checkError = 'La verifica non è andata a buon fine.';
             this.tree = null;
             this.treeError = null;
             this.apply(record);
-          }
+          });
         });
       },
       error: (error: HttpErrorResponse) => {

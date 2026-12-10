@@ -261,7 +261,9 @@ export class AtmapMonitorComponent implements OnInit, OnDestroy {
       r.codiceIpa, r.nome, r.codiceTipologia || '', r.tipologia === '—' ? '' : r.tipologia, this.statoLabel[r.stato],
       r.tramite || '', r.url || '', r.ultimoControllo ? r.ultimoControllo.substring(0, 10) : '', r.errorMessage || ''
     ]);
-    const cell = (s: string) => {
+    const cell = (value: string) => {
+      // Spec 020 (FR-003): URL ed errori arrivano dai siti delle PA; un apice evita che Excel li esegua come formule
+      const s = /^[=+\-@\t\r]/.test(value) ? `'${value}` : value;
       return /[";\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
     };
     const csv = [header, ...lines].map(l => l.map(cell).join(';')).join('\r\n');

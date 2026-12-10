@@ -146,10 +146,14 @@ export class AtmapMonitorService {
     );
   }
 
-  /** Scarica tutte le pagine (la prima per sapere quante sono, le altre in parallelo). */
+  /**
+   * Scarica tutte le pagine (la prima per sapere quante sono, le altre in parallelo).
+   * Spec 020 (FR-001): ordinamento per id, altrimenti il database può restituire le righe in ordine
+   * diverso tra una richiesta e l'altra (righe doppie o mancanti tra le pagine).
+   */
   private fetchAll<T>(url: string, params: HttpParams, tick: (added?: number) => void): Observable<T[]> {
     const page = (n: number) => this.httpClient.get<Page<T>>(url, {
-      params: params.set('size', PAGE_SIZE).set('page', n)
+      params: params.set('size', PAGE_SIZE).set('page', n).set('sort', 'id')
     });
     return page(0).pipe(
       tap(() => tick()),
@@ -172,8 +176,11 @@ export class AtmapMonitorService {
       // Una sola riga per amministrazione: in caso di doppioni vale il record più recente
       if (!previous || record.id > previous.id) byIpa.set(key, record);
     });
-    const rows: AtmapMonitorRow[] = companies.map(company => this.row(company, byIpa.get(company.codiceIpa) || null));
-    const known = new Set(companies.map(company => company.codiceIpa));
+    // Spec 020 (FR-001): una sola riga per codice IPA anche tra le amministrazioni
+    const unique = new Map<string, CompanyLite>();
+    companies.forEach(company => { if (!unique.has(company.codiceIpa)) unique.set(company.codiceIpa, company); });
+    const rows: AtmapMonitorRow[] = [...unique.values()].map(company => this.row(company, byIpa.get(company.codiceIpa) || null));
+    const known = new Set(unique.keys());
     // Record di amministrazioni non più presenti nell'elenco (es. cessate)
     byIpa.forEach((record, codiceIpa) => {
       if (!known.has(codiceIpa)) rows.push(this.row({ codiceIpa, denominazioneEnte: '', codiceCategoria: null }, record));
