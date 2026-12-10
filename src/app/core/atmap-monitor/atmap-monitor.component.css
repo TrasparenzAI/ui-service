@@ -1,0 +1,90 @@
+/* Spec 016: Monitoraggio AT map (§3–§6 di SPEC-RPCT-completa.md). Base 17px. */
+.atm { width: 100%; padding: 32px 24px 64px; box-sizing: border-box; font-size: 17px; }
+
+.atm-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 12px 24px; margin-bottom: 28px; }
+.atm-title { font-size: clamp(28px, 4vw, 40px); font-weight: 700; line-height: 1.15; margin: 2px 0 6px; }
+.atm-sub { font-size: 17px; color: #4a5a68; margin: 0; max-width: 62ch; }
+.atm-updated { font-size: 15px; color: #3d4a55; }
+
+.atm-loading { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 24px 0; font-size: 17px; }
+.atm-progress { flex: 1 1 100%; height: 6px; background: #e3e7ea; border-radius: 3px; overflow: hidden; }
+.atm-progress div { height: 100%; background: var(--rpct-primary); transition: width .2s; }
+.atm-error { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 16px; border-radius: 4px; background: var(--rpct-warn-bg); color: var(--rpct-warn-text); font-weight: 600; }
+
+/* §4.1 Riquadri */
+.atm-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px; margin-bottom: 18px; }
+.atm-tile { text-align: left; border: 1px solid #e3e7ea; border-left: 5px solid #d9dadb; border-radius: 4px; padding: 16px 18px; background: #fff; display: flex; flex-direction: column; gap: 4px; cursor: pointer; color: #1a1a1a; font: inherit; }
+.atm-tile:hover { background: #f6f8f7; }
+.atm-tile[aria-pressed="true"] { outline: 3px solid #1a1a1a; outline-offset: 0; }
+.atm-tile:focus-visible { outline: 3px solid #1a1a1a; outline-offset: 2px; }
+.atm-tile-k { font-size: 14px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: #4a5a68; }
+.atm-tile-v { font-size: 34px; font-weight: 700; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.atm-tile-s { font-size: 15px; color: #3d4a55; }
+.atm-tile--ok { border-left-color: var(--rpct-ok); }
+.atm-tile--ok .atm-tile-v { color: var(--rpct-ok); }
+.atm-tile--warn { background: var(--rpct-warn-bg-soft); border-left-color: var(--rpct-warn); }
+.atm-tile--warn:hover { background: rgba(237, 108, 2, .12); }
+.atm-tile--warn .atm-tile-v { color: var(--rpct-warn-strong); }
+.atm-tile--none { border-left-color: #8a9aa8; }
+
+/* §4.2 Barra delle proporzioni */
+.atm-bar { display: flex; height: 14px; border-radius: 7px; overflow: hidden; background: #e3e7ea; }
+.atm-seg { display: block; height: 100%; }
+.atm-seg--ok { background: var(--rpct-ok); }
+.atm-seg--inv { background: #f6b26b; }
+.atm-seg--no { background: #a84400; }
+.atm-seg--none { background: #b6c2cc; }
+.atm-legend { display: flex; flex-wrap: wrap; gap: 6px 20px; list-style: none; padding: 0; margin: 10px 0 28px; font-size: 15px; color: #3d4a55; }
+.atm-legend li { display: inline-flex; align-items: center; gap: 6px; }
+.atm-legend i { width: 12px; height: 12px; border-radius: 2px; display: inline-block; }
+
+/* §5 Ricerca e filtri */
+.atm-filters { display: flex; flex-wrap: wrap; gap: 14px 20px; margin-bottom: 14px; }
+.atm-field { display: flex; flex-direction: column; gap: 4px; flex: 0 1 300px; min-width: 0; }
+.atm-field--search { flex: 1 1 360px; }
+.atm-csv { align-self: flex-end; margin-left: auto; white-space: nowrap; }
+.atm-field label { font-size: 16px; font-weight: 700; color: #3d4a55; }
+.atm-field input, .atm-field select { width: 100%; box-sizing: border-box; font-size: 18px; padding: 9px 12px; border: 1px solid #5d7083; border-radius: 4px; background: #fff; color: #1a1a1a; }
+.atm-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
+.atm-chips button { font-weight: 600; font-size: 16px; padding: 7px 14px; border-radius: 999px; border: 1px solid #d9dadb; background: #fff; color: #1a1a1a; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; min-height: 40px; }
+.atm-chips button[aria-pressed="true"] { background: #1a1a1a; color: #fff; border-color: #1a1a1a; }
+.atm-chips button:focus-visible { outline: 3px solid var(--rpct-primary); outline-offset: 2px; }
+.atm-chip-n { font-variant-numeric: tabular-nums; opacity: .85; }
+
+/* §6 Lista: scorre la tabella, mai la pagina */
+.atm-table-wrap { overflow-x: auto; }
+.atm-table { width: 100%; border-collapse: collapse; font-size: 17px; }
+.atm-table thead tr { background: #eef1ee; border-top: 2px solid #1a1a1a; }
+.atm-table th { text-align: left; padding: 12px 14px; font-size: 15px; font-weight: 700; white-space: nowrap; }
+.atm-table td { padding: 12px 14px; border-bottom: 1px solid #d9dadb; vertical-align: top; }
+.atm-table tbody tr { cursor: pointer; }
+.atm-table tbody tr:hover { background: #f6f8f7; }
+.atm-row--warn, .atm-table tbody tr.atm-row--warn:hover { background: rgba(237, 108, 2, .07); box-shadow: inset 4px 0 0 #ed6c02; }
+.atm-table tbody tr.atm-row--warn:hover { background: rgba(237, 108, 2, .11); }
+.atm-row--open { outline: 3px solid #1a1a1a; outline-offset: -3px; }
+.atm-name { background: none; border: 0; padding: 0; text-align: left; font: inherit; font-size: 17px; font-weight: 700; color: var(--rpct-primary); text-decoration: underline; cursor: pointer; }
+.atm-name:focus-visible { outline: 3px solid #1a1a1a; outline-offset: 2px; }
+.atm-code { font: 400 14px 'Roboto Mono', var(--bs-font-monospace, monospace); color: #4a5a68; margin-top: 2px; }
+.atm-nowrap { white-space: nowrap; }
+.atm-empty { color: #4a5a68; cursor: default; }
+
+/* §2 Badge di stato */
+.atm-badge { display: inline-flex; gap: 6px; font-size: 15px; font-weight: 700; padding: 3px 10px; border-radius: 4px; white-space: nowrap; }
+.atm-badge[data-stato="PRESENTE"] { background: var(--rpct-ok); color: #fff; }
+.atm-badge[data-stato="SCHEMA_NON_VALIDO"] { background: rgba(237, 108, 2, .16); border: 1px solid rgba(237, 108, 2, .55); color: #8a3a00; }
+.atm-badge[data-stato="NON_PRESENTE"] { background: #a84400; color: #fff; }
+.atm-badge[data-stato="NON_VERIFICATA"] { background: #e3e7ea; color: #3d4a55; }
+
+.atm-pager { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin-top: 16px; }
+.atm-range { font-size: 15px; color: #4a5a68; }
+.atm-pager ::ng-deep nav { margin: 0; }
+.atm-pager ::ng-deep .pagination { flex-wrap: wrap; }
+
+/* §9 Responsive */
+@media (max-width: 767.98px) {
+  .atm { padding: 24px 16px 48px; }
+  .atm-field, .atm-field--search { flex: 1 1 100%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .atm-progress div { transition: none; }
+}

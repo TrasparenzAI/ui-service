@@ -125,6 +125,15 @@
     </div>
   </div>
   <ng-container navItems>
+    <!-- Issue #65 (7): "Area RPCT" in prima posizione, seguita da Mappa delle Amministrazioni e Regole -->
+    @if (authenticated && isRpct) {
+      <it-navbar-item>
+        <a class="nav-link close-menu" (click)="toggleCollapse()" [routerLinkActive]="['active']" routerLink="/dashboard">
+          <it-icon size="sm" class="d-none d-xl-block" [color]="iconColor" name="pa"></it-icon>
+          <span translate>it.navigation.rpct-dashboard</span>
+        </a>
+      </it-navbar-item>
+    }
     <it-navbar-item>
       <a class="nav-link close-menu"  (click)="toggleCollapse()" [routerLinkActive]="['active']" routerLink="/company-map">
         <it-icon size="sm" class="d-none d-xl-block" [color]="iconColor" name="map-marker-circle"></it-icon>
@@ -137,11 +146,13 @@
         <span class="ps-1" translate>it.navigation.rule</span>
       </a>
     </it-navbar-item>
-    @if (authenticated && isRpct) {
+    <!-- Spec 016: Monitoraggio AT map, solo ADMIN e SUPERUSER -->
+    @if (authenticated && (isAdmin || isSuperUser)) {
       <it-navbar-item>
-        <a class="nav-link close-menu" (click)="toggleCollapse()" [routerLinkActive]="['active']" routerLink="/dashboard">
-          <it-icon size="sm" class="d-none d-xl-block" [color]="iconColor" name="pa"></it-icon>
-          <span translate>it.navigation.rpct-dashboard</span>
+        <a class="nav-link close-menu" (click)="toggleCollapse()" [routerLinkActive]="['active']" routerLink="/admin/monitoraggio-atmap">
+          <it-icon size="sm" class="d-none d-xl-block" [color]="iconColor" name="list"></it-icon>
+          <span class="ps-1" translate>it.navigation.atmap-monitor</span>
+          <span class="ms-2" style="font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; background: #fff; color: var(--bs-primary); padding: 1px 6px; border-radius: 3px;">Admin</span>
         </a>
       </it-navbar-item>
     }

@@ -21,6 +21,66 @@
       </div>
     </header>
 
+    <!-- Spec 014: fascia "Sezioni mancanti" (design v2, issue #65 punto 1) -->
+    @if (!isLoading && lastCounts) {
+      @if (lastCounts.sezioniNonRegolari > 0) {
+        <section class="rpct-strip" aria-labelledby="rpct-strip-title">
+          <div class="rpct-strip-sum">
+            <span class="rpct-strip-ico" aria-hidden="true">⚠</span>
+            <div class="rpct-strip-body">
+              <h2 class="rpct-strip-title" id="rpct-strip-title">
+                {{ lastCounts.sezioniNonRegolari }} {{ lastCounts.sezioniNonRegolari === 1 ? 'sezione mancante' : 'sezioni mancanti' }}
+                <button type="button" class="rpct-info" [itTooltip]="t.sezioniNonConformi" aria-label="Informazioni"><it-icon name="info-circle" size="sm"></it-icon></button>
+              </h2>
+              @if (lastWorkflow) {
+                <div class="rpct-strip-text">Rilevate nella scansione del {{ lastWorkflow.startTime | date:'dd/MM/yyyy HH:mm' }} · {{ lastOrigin === 'globale' ? 'Globale' : 'Dedicata' }}</div>
+              }
+            </div>
+          </div>
+          <button type="button" class="rpct-strip-toggle" [attr.aria-expanded]="stripOpen" aria-controls="rpct-ko-panel"
+                  (click)="stripOpen = !stripOpen">
+            {{ stripOpen ? 'Mostra meno ▴' : 'Mostra sezioni mancanti ▾' }}
+          </button>
+          @if (stripOpen) {
+            <div class="rpct-ko-panel" id="rpct-ko-panel">
+              @for (s of nonConformi; track s.sezione) {
+                <div class="rpct-ko-row">
+                  <div class="rpct-ko-main">
+                    <div class="rpct-slug">{{ s.sezione }}</div>
+                  </div>
+                  <div class="rpct-ko-tags">
+                    @if (s.url) {
+                      <a class="rpct-ko-page" [href]="s.url" target="_blank" rel="noopener">Pagina <it-icon name="external-link" size="xs" color="primary"></it-icon></a>
+                    } @else {
+                      <span class="rpct-ko-page rpct-muted">Pagina —</span>
+                    }
+                  </div>
+                </div>
+              }
+              @if (lastCounts.senzaEsito > 0) {
+                <div class="rpct-ko-row">
+                  <span class="rpct-muted">{{ lastCounts.senzaEsito === 1 ? '1 sezione senza esito' : lastCounts.senzaEsito + ' sezioni senza esito' }}</span>
+                  <span class="rpct-ko-page rpct-muted">Pagina —</span>
+                </div>
+              }
+            </div>
+          }
+        </section>
+      } @else {
+        <section class="rpct-strip rpct-strip--ok" role="status">
+          <div class="rpct-strip-sum">
+            <span class="rpct-strip-ico" aria-hidden="true">✓</span>
+            <div class="rpct-strip-body">
+              <div class="rpct-strip-title">Tutte le {{ lastCounts.total }} sezioni sono presenti</div>
+              @if (lastWorkflow) {
+                <div class="rpct-strip-text">Scansione del {{ lastWorkflow.startTime | date:'dd/MM/yyyy HH:mm' }} · {{ lastOrigin === 'globale' ? 'Globale' : 'Dedicata' }}</div>
+              }
+            </div>
+          </div>
+        </section>
+      }
+    }
+
     <div class="rpct-layout">
 
       <!-- Colonna principale -->
@@ -32,10 +92,10 @@
         } @else {
 
           <div class="rpct-cards">
-            <!-- Report regole: gauge esistente (company-rule), titolo nella card -->
+            <!-- Report regole: gauge esistente (company-rule) alla stessa scala della pagina pubblica (issue #65 punto 2) -->
             <section class="rpct-card rpct-card--report rpct-report">
               <div class="rpct-card-head">
-                <h2>Report regole <it-icon name="info-circle" size="sm" [itTooltip]="t.reportRegole"></it-icon></h2>
+                <h2>Report regole <button type="button" class="rpct-info" [itTooltip]="t.reportRegole" aria-label="Informazioni"><it-icon name="info-circle" size="sm"></it-icon></button></h2>
               </div>
               @if (company && lastWorkflow && lastCounts) {
                 <div class="rpct-gauge">
@@ -43,7 +103,7 @@
                     [company]="company"
                     [workflowId]="lastWorkflow.workflowId"
                     [isAuthenticated]="true"
-                    chartDivStyle="width:100%;height:240px;">
+                    [showGaugeTitle]="true">
                   </company-rule>
                 </div>
               } @else {
@@ -55,55 +115,78 @@
               }
             </section>
 
-            <!-- Sezioni non conformi -->
-            <section class="rpct-card rpct-card--ko">
-              <div class="rpct-card-head rpct-card-head--start">
-                <h2>Sezioni non conformi</h2>
-                @if (lastCounts) {
-                  <span class="rpct-badge-danger">{{ lastCounts.sezioniNonRegolari }}</span>
-                }
-                <it-icon name="info-circle" size="sm" [itTooltip]="t.sezioniNonConformi"></it-icon>
+            <!-- Spec 014: Andamento con selettore Ultimo anno / Ultimo mese -->
+            <section class="rpct-card rpct-card--trend" #trendCard>
+              <div>
+                <h2 class="rpct-card-title">Andamento <button type="button" class="rpct-info" [itTooltip]="t.andamento" aria-label="Informazioni"><it-icon name="info-circle" size="sm"></it-icon></button></h2>
+                <div class="rpct-card-sub">Sezioni presenti nel tempo</div>
               </div>
-              @if (!lastCounts) {
-                <p class="rpct-empty">{{ lastCountsFailed ? 'Impossibile caricare i risultati.' : 'Nessun dato disponibile.' }}</p>
-              } @else if (lastCounts.sezioniNonRegolari === 0 && nonConformi.length === 0) {
-                <p class="rpct-empty">Nessuna sezione non conforme.</p>
-              } @else {
-                @for (s of visibleKo; track s.sezione) {
-                  <div class="rpct-ko-row">
-                    <span class="rpct-slug">{{ s.sezione }}</span>
-                    @if (s.url) {
-                      <a class="rpct-ko-page" [href]="s.url" target="_blank" rel="noopener">Pagina <it-icon name="external-link" size="xs" color="primary"></it-icon></a>
-                    } @else {
-                      <span class="rpct-ko-page rpct-muted">Pagina —</span>
+              <div class="rpct-seg" role="group" aria-label="Periodo del grafico">
+                <button type="button" [attr.aria-pressed]="trendView === 'mesi12'" (click)="setTrendView('mesi12')">Ultimo anno</button>
+                <button type="button" [attr.aria-pressed]="trendView === 'mese'" (click)="setTrendView('mese')">Ultimo mese</button>
+              </div>
+              @if (trendLoading) {
+                <p class="rpct-empty"><span class="rpct-spin" role="status" aria-label="Caricamento in corso"></span> Caricamento dello storico…</p>
+              } @else if (trend) {
+                <svg class="rpct-trend" [attr.viewBox]="'0 0 ' + trend.width + ' ' + trend.height" role="img" [attr.aria-label]="trend.aria">
+                  <line [attr.x1]="trend.left" [attr.x2]="trend.width - trend.right" [attr.y1]="trend.hiY" [attr.y2]="trend.hiY" class="rpct-trend-total" stroke-dasharray="4 4"></line>
+                  <line [attr.x1]="trend.left" [attr.x2]="trend.width - trend.right" [attr.y1]="trend.loY" [attr.y2]="trend.loY" stroke="#e3e7ea"></line>
+                  <text [attr.x]="trend.left - 22" [attr.y]="trend.hiY" text-anchor="end" dominant-baseline="middle" class="rpct-trend-label">{{ trend.hi }}</text>
+                  <text [attr.x]="trend.left - 22" [attr.y]="trend.loY" text-anchor="end" dominant-baseline="middle" class="rpct-trend-label">{{ trend.lo }}</text>
+                  @if (trend.running) {
+                    <g class="rpct-trend-running">
+                      <title>{{ trend.running.title }}</title>
+                      <line [attr.x1]="trend.running.x" [attr.x2]="trend.running.x" [attr.y1]="trend.hiY - 4" [attr.y2]="trend.loY" class="rpct-trend-run-line" stroke-width="2" stroke-dasharray="4 4"></line>
+                      <line [attr.x1]="trend.running.fromX" [attr.x2]="trend.running.x" [attr.y1]="trend.running.y" [attr.y2]="trend.running.y" stroke="#6b7b88" stroke-width="2" stroke-dasharray="4 4"></line>
+                      <circle [attr.cx]="trend.running.x" [attr.cy]="trend.running.y" r="9" class="rpct-trend-run-dot rpct-trend-pulse"></circle>
+                      <circle [attr.cx]="trend.running.x" [attr.cy]="trend.running.y" r="5" class="rpct-trend-run-dot" stroke="#fff" stroke-width="1.5"></circle>
+                      <path [attr.d]="trend.running.tag" class="rpct-trend-run-tag" stroke-linejoin="round"></path>
+                      <text [attr.x]="trend.running.labelX" [attr.y]="trend.running.labelY" text-anchor="middle" dominant-baseline="middle" class="rpct-trend-running-label">in corso</text>
+                    </g>
+                  }
+                  @for (seg of trend.segments; track $index) {
+                    <polyline fill="none" stroke="#6b7b88" stroke-width="2" stroke-linejoin="round" [attr.points]="seg"></polyline>
+                  }
+                  @for (p of trend.points; track $index; let last = $last) {
+                    <circle [attr.cx]="p.x" [attr.cy]="p.y" [attr.r]="last ? 6 : 4.5" class="rpct-trend-pt" [class.rpct-trend-pt--warn]="p.warn" stroke="#fff" stroke-width="2"><title>{{ p.title }}</title></circle>
+                  }
+                  @for (slot of trend.slots; track $index) {
+                    @if (slot.showLabel) {
+                      <text [attr.x]="slot.x" [attr.y]="trend.height - 6" text-anchor="middle" class="rpct-trend-label">{{ slot.label }}</text>
                     }
-                  </div>
-                }
-                @if (lastCounts.senzaEsito > 0) {
-                  <div class="rpct-ko-row">
-                    <span class="rpct-muted">{{ lastCounts.senzaEsito === 1 ? '1 sezione senza esito' : lastCounts.senzaEsito + ' sezioni senza esito' }}</span>
-                    <span class="rpct-ko-page rpct-muted">Pagina —</span>
-                  </div>
-                }
-                @if (nonConformi.length > koLimit) {
-                  <button type="button" class="rpct-more" [attr.aria-expanded]="koExpanded" (click)="koExpanded = !koExpanded">
-                    {{ koExpanded ? 'Mostra meno ▴' : 'Mostra altre ' + (nonConformi.length - koLimit) + ' sezioni ▾' }}
-                  </button>
-                }
+                  }
+                </svg>
+              } @else {
+                <p class="rpct-empty">Nessuna scansione nel periodo.</p>
               }
+              <!-- Spec 014: legenda del grafico, su una riga -->
+              <div class="rpct-legend">
+                <span><i class="rpct-dot rpct-dot--ok" aria-hidden="true"></i>Tutte le sezioni presenti</span>
+                <!-- Una "i" per vista, ognuna con il suo testo fisso -->
+                @switch (trendView) {
+                  @case ('mesi12') {
+                    <span class="rpct-legend-note">Ultima scansione di ogni mese
+                      <button type="button" class="rpct-info" [itTooltip]="t.trendMesi12" aria-label="Informazioni"><it-icon name="info-circle" size="sm"></it-icon></button></span>
+                  }
+                  @default {
+                    <span class="rpct-legend-note">Scansioni fatte nel mese
+                      <button type="button" class="rpct-info" [itTooltip]="t.trendMese" aria-label="Informazioni"><it-icon name="info-circle" size="sm"></it-icon></button></span>
+                  }
+                }
+              </div>
             </section>
           </div>
 
           <!-- Storico scansioni (5 per pagina) -->
           <section>
-            <h2 class="rpct-h2">Storico scansioni <it-icon name="info-circle" size="sm" [itTooltip]="t.storico"></it-icon></h2>
+            <h2 class="rpct-h2">Storico scansioni <button type="button" class="rpct-info" [itTooltip]="t.storico" aria-label="Informazioni"><it-icon name="info-circle" size="sm"></it-icon></button></h2>
             <div class="rpct-rows">
               <div class="rpct-hrow rpct-hrow--head" aria-hidden="true">
                 <span>Data</span>
                 <span>Tipo</span>
                 <span>Stato</span>
                 <span>Sezioni OK</span>
-                <span>Non conformi</span>
+                <span>Mancanti</span>
                 <span></span>
               </div>
               @for (row of historyItems; track row.workflowId) {
@@ -133,7 +216,13 @@
                       <span class="rpct-h-ko rpct-muted">—</span>
                     } @else {
                       <span class="rpct-h-ok"><strong>{{ row.counts.sezioniOk }}</strong><span class="rpct-muted">/{{ row.counts.total }}</span></span>
-                      <span class="rpct-h-ko fw-bold" [class.text-danger]="row.counts.sezioniNonRegolari > 0" [class.text-success]="row.counts.sezioniNonRegolari === 0">{{ row.counts.sezioniNonRegolari }}</span>
+                      <span class="rpct-h-ko">
+                        @if (row.counts.sezioniNonRegolari > 0) {
+                          <span class="rpct-chip-warn"><span aria-hidden="true">⚠</span>{{ row.counts.sezioniNonRegolari }}</span>
+                        } @else {
+                          <span class="rpct-ok-text">0</span>
+                        }
+                      </span>
                     }
                     <a class="rpct-h-link" href="" (click)="$event.preventDefault(); goToScanDetail(row.workflowId)">Dettaglio ›</a>
                   </div>
@@ -152,13 +241,57 @@
         }
       </div>
 
-      <!-- Colonna Strumenti -->
-      <aside class="rpct-aside">
-        <div class="rpct-aside-label">Strumenti <it-icon name="info-circle" size="sm" [itTooltip]="t.strumenti"></it-icon></div>
+      <!-- Colonna Strumenti: Badge di conformità, AT map, Scansione (issue #65 punto 3) -->
+      <aside class="rpct-aside" aria-label="Strumenti">
+        <div class="rpct-aside-label">Strumenti <button type="button" class="rpct-info" [itTooltip]="t.strumenti" aria-label="Informazioni"><it-icon name="info-circle" size="sm"></it-icon></button></div>
+
+        <!-- Badge di conformità (badge-service) -->
+        <div class="rpct-tool">
+          <div class="rpct-tool-title">Badge di conformità <button type="button" class="rpct-info" [itTooltip]="t.badge" aria-label="Informazioni"><it-icon name="info-circle" size="sm"></it-icon></button></div>
+          @if (codiceIpa) {
+            @if (!badgeError) {
+              <img class="rpct-badge-img" [src]="badgeUrl" width="400" height="300"
+                   [alt]="'Badge di conformità di ' + (company?.denominazioneEnte || codiceIpa)" (error)="badgeError = true">
+              <div class="rpct-tool-actions">
+                <button itButton="primary" class="w-100" type="button" (click)="copyBadgeCode()">Copia codice per il sito</button>
+                <a itButton="outline-primary" class="w-100" [href]="badgeUrl" [attr.download]="'badge-' + codiceIpa + '.png'">Scarica badge</a>
+              </div>
+            } @else {
+              <p class="rpct-tool-text">Badge non disponibile al momento.</p>
+            }
+          }
+        </div>
+
+        <!-- AT map (spec 008; issue #65 punti 4 e 5) -->
+        <div class="rpct-tool" [class.rpct-tool--warn]="atMapState?.state === 'absent' || atMapState?.state === 'invalid'">
+          <div class="rpct-tool-title">AT map</div>
+          @switch (atMapState?.state) {
+            @case (undefined) {
+              <p class="rpct-tool-text"><span class="rpct-spin" role="status" aria-label="Caricamento in corso"></span> Caricamento in corso…</p>
+            }
+            @case ('present') {
+              <div class="rpct-atmap-state rpct-atmap-state--ok"><span aria-hidden="true">✓</span> Presente</div>
+              <button itButton="outline-primary" class="w-100" (click)="goToAtmap()">Apri AT map</button>
+            }
+            @case ('invalid') {
+              <div class="rpct-atmap-state rpct-atmap-state--warn"><span aria-hidden="true">!</span> Non valida</div>
+              @if (atMapState?.atMap?.errorMessage) { <p class="rpct-tool-text">{{ atMapState?.atMap?.errorMessage }}</p> }
+              <button itButton="outline-primary" class="w-100" (click)="goToAtmap()">Apri AT map</button>
+            }
+            @case ('absent') {
+              <div class="rpct-atmap-state rpct-atmap-state--warn"><span aria-hidden="true">!</span> Non presente</div>
+              <p class="rpct-tool-text">{{ atMapState?.atMap?.errorMessage || 'Nessuna AT map individuata sul sito.' }}</p>
+            }
+            @default {
+              <div class="rpct-atmap-state">N/D</div>
+              <p class="rpct-tool-text">Informazione in attesa del servizio dedicato.</p>
+            }
+          }
+        </div>
 
         <!-- Scansione (spec 003/006/009) -->
         <div class="rpct-tool">
-          <div class="rpct-tool-title">Scansione <it-icon name="info-circle" size="sm" [itTooltip]="t.scansione"></it-icon></div>
+          <div class="rpct-tool-title">Scansione <button type="button" class="rpct-info" [itTooltip]="t.scansione" aria-label="Informazioni"><it-icon name="info-circle" size="sm"></it-icon></button></div>
           @if (runningKind) {
             <div class="rpct-alert-running" role="status">
               <span class="rpct-spin rpct-alert-spin" aria-hidden="true"></span>
@@ -195,32 +328,6 @@
                   (click)="startScan()">
             {{ isStartingScan ? 'Avvio in corso...' : 'Avvia nuova scansione' }}
           </button>
-        </div>
-
-        <!-- AT map (spec 008) -->
-        <div class="rpct-tool">
-          <div class="rpct-tool-title rpct-tool-title--between">
-            <span class="rpct-tool-title">AT map <it-icon name="info-circle" size="sm" [itTooltip]="t.atMap"></it-icon></span>
-            @switch (atMapState?.state) {
-              @case (undefined) { <span class="rpct-spin" role="status" aria-label="Caricamento in corso"></span> }
-              @case ('present') { <span class="rpct-badge rpct-badge--success">Presente</span> }
-              @case ('absent') { <span class="rpct-badge rpct-badge--danger">Non presente</span> }
-              @default { <span class="rpct-badge">N/D</span> }
-            }
-          </div>
-          <p class="rpct-tool-text">
-            @switch (atMapState?.state) {
-              @case ('present') {
-                @if (atMapState?.atMap?.url) {
-                  <a [href]="atMapState?.atMap?.url" target="_blank" rel="noopener" class="text-break">{{ atMapState?.atMap?.url }}</a>
-                } @else { AT map individuata sul sito. }
-              }
-              @case ('absent') { {{ atMapState?.atMap?.errorMessage || 'Nessuna AT map individuata sul sito.' }} }
-              @case (undefined) { Caricamento in corso… }
-              @default { Informazione in attesa del servizio dedicato. }
-            }
-          </p>
-          <button itButton="outline-primary" class="w-100" (click)="goToAtmap()">Apri AT map</button>
         </div>
       </aside>
     </div>

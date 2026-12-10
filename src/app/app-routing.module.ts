@@ -25,6 +25,7 @@ import { RpctDashboardComponent } from './core/rpct/rpct-dashboard.component';
 import { RpctDetailComponent } from './core/rpct/rpct-detail.component';
 import { RpctAtmapComponent } from './core/rpct/rpct-atmap.component';
 import { RpctHomeGuard } from './core/rpct/rpct-home.guard';
+import { AtmapMonitorComponent } from './core/atmap-monitor/atmap-monitor.component';
 
 // Guard condizionale basata sull'environment
 const shouldEnforceOidc = environment.oidc.enable && !(environment.devBypassAdminAuth && !environment.production);
@@ -61,6 +62,13 @@ const appRoutes: Routes = [
         component: RpctAtmapComponent,
         canActivate: [...oidcGuard, AuthGuard],
         data: { role: RoleEnum.RPCT }
+      },
+      {
+        // Spec 016: Monitoraggio AT map, solo amministratori
+        path: 'admin/monitoraggio-atmap',
+        component: AtmapMonitorComponent,
+        canActivate: [...oidcGuard, AuthGuard],
+        data: { role: [RoleEnum.ADMIN, RoleEnum.SUPERUSER] }
       },
       {
         path: 'history',

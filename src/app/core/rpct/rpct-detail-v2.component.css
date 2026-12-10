@@ -1,0 +1,53 @@
+/* Spec 014: fascia delle sezioni mancanti e card Andamento del dettaglio RPCT (design v2). */
+/* Spec 014: fascia "Sezioni mancanti" in arancio semitrasparente (issue #65 punto 1) */
+.rpct-strip { margin-bottom: 24px; border: 1px solid var(--rpct-warn-border); border-left: 5px solid var(--rpct-warn); border-radius: 4px; overflow: hidden; }
+.rpct-strip-sum { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 14px 18px; background: var(--rpct-warn-bg); }
+.rpct-strip-ico { font-size: 22px; line-height: 1; color: var(--rpct-warn); }
+.rpct-strip-body { flex: 1 1 280px; min-width: 0; }
+.rpct-strip-title { margin: 0; font-size: 18px; font-weight: 700; color: var(--rpct-warn-text); display: flex; align-items: center; gap: 8px; }
+.rpct-strip-text { font-size: 15px; color: #3d4a55; }
+.rpct-strip-toggle { width: 100%; display: flex; justify-content: center; align-items: center; gap: 8px; padding: 11px 18px; background: var(--rpct-warn-strong); color: #fff; border: 0; font-weight: 700; font-size: 16px; letter-spacing: .02em; cursor: pointer; }
+.rpct-strip-toggle:hover { background: var(--rpct-warn-text); }
+.rpct-strip-toggle:focus-visible { outline: 3px solid #1a1a1a; outline-offset: -3px; }
+.rpct-strip--ok { border-color: var(--rpct-ok-border); border-left-color: var(--rpct-ok); }
+.rpct-strip--ok .rpct-strip-sum { background: var(--rpct-ok-bg); }
+.rpct-strip--ok .rpct-strip-title { color: var(--rpct-ok-dark); }
+.rpct-strip--ok .rpct-strip-ico { color: var(--rpct-ok); font-weight: 700; font-size: 20px; }
+.rpct-ko-panel { background: linear-gradient(rgba(237, 108, 2, .05), rgba(237, 108, 2, .05)), #fff; padding: 4px 18px 12px; }
+.rpct-ko-row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px 12px; border-bottom: 1px solid var(--rpct-warn-divider); padding: 10px 0; }
+.rpct-ko-row:last-child { border-bottom: 0; }
+.rpct-ko-main { flex: 1 1 240px; min-width: 0; }
+.rpct-ko-tags { display: flex; gap: 8px; align-items: center; flex: none; }
+.rpct-slug { font: 400 14px var(--bs-font-monospace, 'Roboto Mono', monospace); overflow-wrap: anywhere; min-width: 0; }
+.rpct-ko-page { flex: none; font-size: 14px; }
+
+/* Spec 014: card Andamento */
+/* Spec 015 (FR-000): niente grafico su tablet e telefono; Report regole prende tutta la riga */
+@media (max-width: 991.98px) { .rpct-card--trend { display: none; } }
+.rpct-trend { width: 100%; display: block; margin: auto 0; }
+/* Grafico (o messaggio) centrato in verticale nello spazio libero della card */
+.rpct-card--trend > .rpct-empty { margin: auto 0; text-align: center; }
+.rpct-trend-label { font-size: 13px; fill: #4a5a68; }
+.rpct-seg { display: flex; flex-wrap: wrap; gap: 4px; }
+.rpct-seg button { flex: 1 1 auto; background: #fff; color: var(--rpct-primary); border: 1px solid var(--rpct-primary); border-radius: 4px; padding: 4px 8px; font-size: 14px; font-weight: 600; cursor: pointer; }
+.rpct-seg button[aria-pressed="true"] { background: var(--rpct-primary); color: #fff; }
+.rpct-seg button:focus-visible { outline: 2px solid #1a1a1a; outline-offset: 2px; }
+.rpct-trend circle { cursor: help; }
+.rpct-trend-running { cursor: help; }
+.rpct-trend-pulse { opacity: .35; animation: rpct-pulse 1.4s ease-in-out infinite; }
+@keyframes rpct-pulse { 50% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .rpct-trend-pulse { animation: none; opacity: .25; } }
+.rpct-trend-running-label { font-size: 12px; font-weight: 600; fill: var(--rpct-primary-dark); }
+/* Spec 018: colori del grafico dalle variabili (marca per "in corso", stato per i punti) */
+.rpct-trend-total { stroke: var(--rpct-ok-border); }
+.rpct-trend-run-line { stroke: var(--rpct-primary); }
+.rpct-trend-run-dot { fill: var(--rpct-primary); }
+.rpct-trend-run-tag { fill: var(--rpct-primary-bg); stroke: var(--rpct-primary); }
+.rpct-trend-pt { fill: var(--rpct-ok); }
+.rpct-trend-pt--warn { fill: var(--rpct-warn); }
+.rpct-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 18px; padding-top: 10px; border-top: 1px solid #eceeef; font-size: 13px; color: #3d4a55; }
+.rpct-legend span { display: inline-flex; align-items: center; gap: 6px; }
+.rpct-legend-note { margin-left: auto; color: #5d7083; }
+.rpct-dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+.rpct-dot--ok { background: var(--rpct-ok); }
+.rpct-dot--warn { background: #ed6c02; }
