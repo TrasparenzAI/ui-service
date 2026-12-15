@@ -93,7 +93,11 @@ import * as _ from "lodash";
                   <app-show-text-popover [label]="'it.rule.term'" [value]="item.term" [popover_title]="'it.result.content'|translate" [popover_text]="item.content"></app-show-text-popover>
                 </div>
                 <div class="col-sm-12">
-                  <app-show-url [label]="'it.result.destinationUrl'" [value]="item.destinationUrl"></app-show-url>
+                  @if (!item.destinationUrl && item.realUrl) {
+                    <app-show-url [label]="'it.result.realUrl'" [value]="item.realUrl"></app-show-url>
+                  } @else {
+                    <app-show-url [label]="'it.result.destinationUrl'" [value]="item.destinationUrl"></app-show-url>
+                  }
                 </div>
               </app-list-item-result>
             </div>

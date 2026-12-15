@@ -156,7 +156,11 @@
               <app-show-list-text [label]="'it.result.content'" [value]="currentNode?.data?.content"></app-show-list-text>
             }
             <app-show-list-text [label]="'it.result.updatedAt'" [value]="currentNode?.data?.updatedAt| date: 'dd/MM/yyyy HH:mm:ss'"></app-show-list-text>
-            <app-show-list-text [label]="'it.result.destinationUrl'" [value]="currentNode?.data?.destinationUrl" url="true"></app-show-list-text>
+            @if (!currentNode?.data?.destinationUrl && currentNode?.data?.realUrl) {
+              <app-show-list-text [label]="'it.result.realUrl'" [value]="currentNode?.data?.realUrl" url="true"></app-show-list-text>
+            } @else {
+              <app-show-list-text [label]="'it.result.destinationUrl'" [value]="currentNode?.data?.destinationUrl" url="true"></app-show-list-text>
+            }
             @if (currentNode && !company && isSuperuser) {
               <li itListItem>
                 <div class="w-100 d-flex flex-row justify-content-around">

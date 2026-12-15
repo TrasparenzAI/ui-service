@@ -39,6 +39,8 @@ export class Result implements Base {
     public errorMessage: string;
     @JsonProperty('destinationUrl')
     public destinationUrl: string;
+    @JsonProperty('realUrl')
+    public realUrl: string;
     @JsonProperty('term')
     public term: string;
     @JsonProperty('content')

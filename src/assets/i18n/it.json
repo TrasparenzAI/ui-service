@@ -236,6 +236,7 @@
     },
     "result": {
       "destinationUrl": "URL della Regola",
+      "realUrl": "URL invocata",
       "updatedAt": "Aggiornato al",
       "content": "Contenuto trovato",
       "screenshot": "Screenshot",

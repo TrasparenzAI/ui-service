@@ -25,6 +25,7 @@ export class RuleChart {
 
     public status: number;
     public destinationUrl: string;
+    public realUrl: string;
     public storageData: StorageData; 
     public color: string;
     public buttonColor: string;

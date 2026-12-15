@@ -177,6 +177,7 @@
     },
     "result": {
       "destinationUrl": "Rule URL",
+      "realUrl": "Invoked URL",
       "updatedAt": "Updated at",
       "content": "Content found",
       "screenshot": "Screenshot",

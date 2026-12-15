@@ -48,18 +48,57 @@ export class SearchComponent implements OnInit {
               protected router: Router) {
   }
 
-  isStatusDisabled(status: number, ruleName: string): boolean {
+  /**
+   * Stati non applicabili alla regola selezionata:
+   * - radice Amministrazione Trasparente: 404 (Non Trovato) vale solo per i sottolivelli;
+   * - sottolivelli: 400, 407 e 500 descrivono la homepage/il sito e valgono solo per la radice;
+   *   con "Regole figlie non trovate" attivo restano abilitati anche 400 e 407.
+   * Con regola '*' (tutte) nessuno stato è disabilitato.
+   */
+  isStatusDisabled(status: number | string, ruleName: string, child?: boolean | string): boolean {
+    const code = Number(status);
+    if (!ruleName || isNaN(code)) {
+      return false;
+    }
     if (ruleName === Rule.AMMINISTRAZIONE_TRASPARENTE) {
-      return status == 404;
-    } 
-    return false;
+      return code === Status.NOT_FOUND;
+    }
+    if (child === true || child === 'true') {
+      return code === Status.INTERNAL_SERVER_ERROR;
+    }
+    return [Status.BAD_REQUEST, Status.PROXY_AUTHENTICATION_REQUIRED, Status.INTERNAL_SERVER_ERROR].includes(code);
   }
 
-  manageOptionStatus(ruleName: string) {
-    this.optionsStatus.forEach((option: any) => {
-      option.disabled = this.isStatusDisabled(option.value, ruleName);
-    });    
+  manageOptionStatus(ruleName: string, child?: boolean | string) {
+    this.optionsStatus = this.optionsStatus.map((option: any) => ({
+      ...option,
+      disabled: this.isStatusDisabled(option.value, ruleName, child)
+    }));
+    const statusControl = this.filterFormSearch?.controls['status'];
+    if (statusControl && this.isStatusDisabled(statusControl.value, ruleName, child)) {
+      statusControl.patchValue('');
+    }
     this.changeDetectorRef.detectChanges();
+  }
+
+  private loadOptionsStatus(ruleName: string, child?: boolean | string) {
+    const keys = Object.values(Status)
+      .filter(key => !isNaN(Number(key)))
+      .map(key => `it.rule.status.${key}`);
+    this.translateService.get(keys).subscribe((labels: any) => {
+      this.optionsStatus = [
+        { value: '', text: '*', disabled: false },
+        ...keys.map((key: string) => {
+          const status = key.substring(key.lastIndexOf('.') + 1);
+          return {
+            value: status,
+            text: labels[key]?.ruletitle,
+            disabled: this.isStatusDisabled(status, ruleName, child)
+          };
+        })
+      ];
+      this.changeDetectorRef.detectChanges();
+    });
   }
 
   ngOnInit(): void {
@@ -67,7 +106,6 @@ export class SearchComponent implements OnInit {
       this.options.push({ value: 'company.codiceIpa', text: labels?.company?.codiceIpa });
       this.options.push({ value: 'company.denominazioneEnte', text: labels?.company?.denominazioneEnte });
       this.options.push({ value: 'createdAt,desc', text: labels?.order?.createdAt?.desc });
-      this.optionsStatus.push({value: '', text: '*', disabled: false});
       this.optionsCategoria.push({ value: '', text: '*', selected: true});
     });
     Object.keys(CodiceCategoria).forEach((key) => {
@@ -79,19 +117,21 @@ export class SearchComponent implements OnInit {
     this.route.queryParams.subscribe((queryParams) => {
       this.ruleName = queryParams.ruleName == '' ? '': queryParams.ruleName||Rule.AMMINISTRAZIONE_TRASPARENTE;
       let workflowId = queryParams.workflowId;
-
-      Object.values(Status).filter(key => !isNaN(Number(key))).forEach((key: number) => {
-        let status = String(key);
-        this.translateService.get(`it.rule.status.${status}`).subscribe((label: any) => {
-          this.optionsStatus.push({
-            value: status,
-            text: label.ruletitle,
-            disabled: this.isStatusDisabled(key, this.ruleName)
-          });
-        });
-      });      
+      // updateQueryParams() fa riemettere queryParams: le opzioni e la sottoscrizione a
+      // valueChanges vanno create una sola volta, alle emissioni successive si riallinea solo il form.
+      if (this.filterFormSearch) {
+        this.filterFormSearch.patchValue({
+          workflowId: workflowId ?? '',
+          child: queryParams.child,
+          codiceIpa: queryParams.codiceIpa,
+          status: queryParams.status||'',
+          sort: queryParams.sort
+        }, { emitEvent: false });
+        return;
+      }
+      this.loadOptionsStatus(this.ruleName, queryParams.child);
       this.resultService.listWorkflows().subscribe((workflows: Workflow[]) => {
-        this.optionsWorkflow.push({value: '', text: '*', selected: false});
+        this.optionsWorkflow = [{value: '', text: '*', selected: false}];
         workflows.forEach((workflow: Workflow) => {
           this.optionsWorkflow.push({
             value: workflow.workflowId,
@@ -103,36 +143,37 @@ export class SearchComponent implements OnInit {
             selected: workflow.workflowId === queryParams['workflowId']
           });
         });
-        if (this.filterFormSearch) {
-          this.filterFormSearch.controls['workflowId'].patchValue(workflowId, { emitEvent: false });
-          this.filterFormSearch.controls['child'].patchValue(queryParams.child, { emitEvent: false });
-          this.filterFormSearch.controls['codiceIpa'].patchValue(queryParams.codiceIpa, { emitEvent: false });
-          this.filterFormSearch.controls['status'].patchValue(queryParams.status||'', { emitEvent: false });
-          this.filterFormSearch.controls['sort'].patchValue(queryParams.sort, { emitEvent: false });
-        } else {
-          this.filterFormSearch = this.formBuilder.group({
-            workflowId: new FormControl(workflowId),
-            child: new FormControl(queryParams.child),
-            status: new FormControl(queryParams.status||''),
-            denominazioneEnte: new FormControl(queryParams.denominazioneEnte),
-            codiceFiscaleEnte: new FormControl(queryParams.codiceFiscaleEnte),
-            codiceIpa: new FormControl(queryParams.codiceIpa),
-            codiceCategoria: new FormControl(queryParams.codiceCategoria),
-            sort: new FormControl(queryParams.sort),
-          });
-        }
-        if (workflowId == undefined) {
+        this.filterFormSearch = this.formBuilder.group({
+          workflowId: new FormControl(workflowId),
+          child: new FormControl(queryParams.child),
+          status: new FormControl(queryParams.status||''),
+          denominazioneEnte: new FormControl(queryParams.denominazioneEnte),
+          codiceFiscaleEnte: new FormControl(queryParams.codiceFiscaleEnte),
+          codiceIpa: new FormControl(queryParams.codiceIpa),
+          codiceCategoria: new FormControl(queryParams.codiceCategoria),
+          sort: new FormControl(queryParams.sort),
+        });
+        if (workflowId == undefined && workflows.length > 0) {
           workflowId = workflows[0].workflowId;
           this.optionsWorkflow[0].selected = true;
           this.filterFormSearch.controls['workflowId'].patchValue(workflowId);
         }
         this.loadRules(workflowId);
+        let currentRuleName = this.ruleName;
+        let currentChild = queryParams.child;
+        let currentWorkflowId = workflowId;
         this.filterFormSearch.valueChanges.pipe(debounceTime(300)).subscribe((value: any) => {
-          if (this.filterFormSearch.controls.ruleName?.touched) {
-            this.manageOptionStatus(value.ruleName);
+          const ruleName = value.ruleName !== undefined ? value.ruleName : currentRuleName;
+          if (ruleName !== currentRuleName || value.child !== currentChild) {
+            currentRuleName = ruleName;
+            currentChild = value.child;
+            this.manageOptionStatus(ruleName, value.child);
           }
-          this.loadRules(value.workflowId);
-          this.updateQueryParams(value);
+          if (value.workflowId !== currentWorkflowId) {
+            currentWorkflowId = value.workflowId;
+            this.loadRules(value.workflowId);
+          }
+          this.updateQueryParams(this.filterFormSearch.value);
         });
       });
     });

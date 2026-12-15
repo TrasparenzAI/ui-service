@@ -366,6 +366,7 @@ export class CompanyGraphComponent implements OnInit, OnDestroy, OnChanges{
               ruleChart.status = result.status;
               ruleChart.dynamicColor = this.getDynamicColor(result.status);
               ruleChart.destinationUrl = result.destinationUrl;
+              ruleChart.realUrl = result.realUrl;
               ruleChart.color = result.color;
               ruleChart.childStatus = childStatus;
               ruleChart.updatedAt = result.updatedAt; 
