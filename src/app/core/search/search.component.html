@@ -42,7 +42,7 @@
           </it-input>
         </div>
         <div class="form-group col-md-4">
-          <ng-select formControlName="codiceCategoria"  [placeholder]="'it.company.codiceCategoria'| translate">
+          <ng-select formControlName="codiceCategoria" [multiple]="true" [closeOnSelect]="false" [placeholder]="'it.company.codiceCategoria'| translate">
             @for (categoria of optionsCategoria; track categoria.value) {
               <ng-option [value]="categoria.value">{{categoria.text}}</ng-option>
             }

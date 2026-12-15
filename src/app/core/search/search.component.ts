@@ -106,7 +106,6 @@ export class SearchComponent implements OnInit {
       this.options.push({ value: 'company.codiceIpa', text: labels?.company?.codiceIpa });
       this.options.push({ value: 'company.denominazioneEnte', text: labels?.company?.denominazioneEnte });
       this.options.push({ value: 'createdAt,desc', text: labels?.order?.createdAt?.desc });
-      this.optionsCategoria.push({ value: '', text: '*', selected: true});
     });
     Object.keys(CodiceCategoria).forEach((key) => {
       this.optionsCategoria.push({ value: key, text: `${key} - ${CodiceCategoria[key]}`});
@@ -124,6 +123,7 @@ export class SearchComponent implements OnInit {
           workflowId: workflowId ?? '',
           child: queryParams.child,
           codiceIpa: queryParams.codiceIpa,
+          codiceCategoria: this.toArray(queryParams.codiceCategoria),
           status: queryParams.status||'',
           sort: queryParams.sort
         }, { emitEvent: false });
@@ -150,7 +150,7 @@ export class SearchComponent implements OnInit {
           denominazioneEnte: new FormControl(queryParams.denominazioneEnte),
           codiceFiscaleEnte: new FormControl(queryParams.codiceFiscaleEnte),
           codiceIpa: new FormControl(queryParams.codiceIpa),
-          codiceCategoria: new FormControl(queryParams.codiceCategoria),
+          codiceCategoria: new FormControl(this.toArray(queryParams.codiceCategoria)),
           sort: new FormControl(queryParams.sort),
         });
         if (workflowId == undefined && workflows.length > 0) {
@@ -179,9 +179,20 @@ export class SearchComponent implements OnInit {
     });
   }
 
+  /** Il router restituisce un parametro ripetuto come array e uno singolo come stringa. */
+  private toArray(value: string | string[]): string[] {
+    if (value === undefined || value === null || value === '') {
+      return [];
+    }
+    return Array.isArray(value) ? value : [value];
+  }
+
   private updateQueryParams(value: any): void {
     const queryParams: any = {};
     Object.keys(value).forEach((key) => {
+      if (Array.isArray(value[key]) && value[key].length === 0) {
+        return;
+      }
       if (value[key] !== null && value[key] !== undefined && value[key] !== '') {
         queryParams[key] = value[key];
       }
@@ -245,7 +256,9 @@ export class SearchComponent implements OnInit {
     const formValue = this.filterFormSearch.value;
     const fileName = this.filterFormSearch.value['ruleName'] || Rule.AMMINISTRAZIONE_TRASPARENTE;
     for (const key in formValue) {
-      if (formValue[key] && formValue[key] !== null) {
+      if (Array.isArray(formValue[key])) {
+        formValue[key].forEach((item: any) => httpParams = httpParams.append(key, item));
+      } else if (formValue[key] && formValue[key] !== null) {
         httpParams = httpParams.append(key, formValue[key]);
       }
     }

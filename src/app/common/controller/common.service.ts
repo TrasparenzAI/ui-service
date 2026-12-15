@@ -566,6 +566,11 @@ export abstract class CommonService<T extends Base> {
         httpParams = httpParams.append(key, Helpers.formatDate(value));
         return;
       }
+      if (Array.isArray(value)) {
+        value.filter((item) => item !== null && item !== undefined && item !== '')
+          .forEach((item) => httpParams = httpParams.append(key, item));
+        return;
+      }
       httpParams = httpParams.append(key, value);
     });
     return httpParams;
