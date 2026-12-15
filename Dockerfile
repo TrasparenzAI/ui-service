@@ -1,10 +1,10 @@
-FROM node:alpine AS builder
+FROM node:24-alpine AS builder
 
 COPY package.json package-lock.json ./
 
 RUN npm set progress=false && npm config set depth 0 && npm cache clean --force
 
-RUN npm i --legacy-peer-deps && mkdir /ng-app && cp -R ./node_modules ./ng-app
+RUN npm ci --legacy-peer-deps && mkdir /ng-app && cp -R ./node_modules ./ng-app
 
 WORKDIR /ng-app
 
@@ -14,12 +14,13 @@ RUN node_modules/.bin/ng build --configuration production --aot --output-hashing
 
 
 ### STAGE 2: Build Badge Service ###
-FROM node:20-bookworm AS badge-builder
+# stessa base (musl) dell'immagine finale: sharp installa i binari nativi giusti
+FROM node:24-alpine AS badge-builder
 
 WORKDIR /badge
 
 COPY badge-service/package*.json ./
-RUN npm install
+RUN npm ci --omit=dev --no-audit --no-fund
 
 COPY badge-service/index.js .
 COPY badge-service/tsconfig.json .
@@ -27,7 +28,7 @@ COPY shared/gauge-options.ts .
 
 
 ### STAGE 3: Final ###
-FROM node:alpine
+FROM node:24-alpine
 LABEL maintainer="Marco Spasiano <marco.spasiano@cnr.it>"
 RUN apk add --no-cache \
     nginx supervisor \
