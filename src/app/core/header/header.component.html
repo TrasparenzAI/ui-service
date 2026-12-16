@@ -48,7 +48,7 @@
     }
   </ul>
   <ng-container slimRightZone>
-    @if (!authenticated) {
+    @if (!authenticated || !userData) {
       <a itButton="primary" class="btn-full btn-icon" routerLink="auth/signin">
         <span class="rounded-icon">
           <it-icon name="user" color="primary"></it-icon>

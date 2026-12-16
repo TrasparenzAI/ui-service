@@ -7,7 +7,7 @@ import { Router } from '@angular/router';
 import { ItHeaderComponent, ItNotificationService, NotificationPosition } from 'design-angular-kit';
 import { Breakpoints, BreakpointObserver } from '@angular/cdk/layout';
 import { environment } from '../../../environments/environment';
-import { LoginResponse, OidcSecurityService } from 'angular-auth-oidc-client';
+import { OidcSecurityService } from 'angular-auth-oidc-client';
 import { AuthGuard } from '../../auth/auth-guard';
 import { RoleEnum } from '../../auth/role.enum';
 import { ConfigurationService } from '../configuration/configuration.service';
@@ -85,6 +85,7 @@ export class HeaderComponent implements OnInit, OnDestroy {
   public onUserActivated: Subscription = new Subscription();
   public onLoad: Subscription = new Subscription();
   public onNavbarEvaluated: Subscription = new Subscription();
+  private authSubscriptions: Subscription = new Subscription();
 
   public spinner = false;
   
@@ -154,33 +155,28 @@ export class HeaderComponent implements OnInit, OnDestroy {
       this.userData = this.authGuard.getDevBypassUserData();
       return;
     }
-    if (environment.oidc.enable) { 
+    if (environment.oidc.enable) {
       if (!environment.oidc.force) {
-        this.oidcSecurityService
-        .checkAuth()
-        .subscribe((loginResponse: LoginResponse) => {
-          const { isAuthenticated, userData, accessToken, idToken, configId } =
-            loginResponse;
-            this.authenticated = isAuthenticated;
-            this.oidcSecurityService.userData$.subscribe(({ userData }) => {
-              this.userData = userData;
-              this.isAdmin = this.authGuard.hasRolesFromUserData([RoleEnum.ADMIN], userData);
-              this.isSuperUser = this.authGuard.hasRolesFromUserData([RoleEnum.SUPERUSER], userData);
-              this.isRpct = this.authGuard.hasRolesFromUserData([RoleEnum.RPCT], userData);
-            });
-        });
-      } else {
+        this.oidcSecurityService.checkAuth().subscribe();
+      }
+      // Lo stato va seguito per tutta la sessione, non solo al checkAuth iniziale:
+      // se la sessione scade o il rinnovo del token fallisce la libreria emette
+      // isAuthenticated=false e userData=null, e l'header deve tornare a mostrare "Accedi".
+      this.authSubscriptions.add(
         this.oidcSecurityService.isAuthenticated$.subscribe(({ isAuthenticated }) => {
           this.authenticated = isAuthenticated;
-          this.oidcSecurityService.userData$.subscribe(({ userData }) => {
-            this.userData = userData;
-            this.isAdmin = this.authGuard.hasRolesFromUserData([RoleEnum.ADMIN], userData);
-            this.isSuperUser = this.authGuard.hasRolesFromUserData([RoleEnum.SUPERUSER], userData);
-            this.isUser = this.authGuard.hasRolesFromUserData([RoleEnum.USER], userData);
-            this.isRpct = this.authGuard.hasRolesFromUserData([RoleEnum.RPCT], userData);
-          });    
-        });
-      }    
+        })
+      );
+      this.authSubscriptions.add(
+        this.oidcSecurityService.userData$.subscribe(({ userData }) => {
+          this.userData = userData;
+          this.isAdmin = this.authGuard.hasRolesFromUserData([RoleEnum.ADMIN], userData);
+          this.isSuperUser = this.authGuard.hasRolesFromUserData([RoleEnum.SUPERUSER], userData);
+          this.isRpct = this.authGuard.hasRolesFromUserData([RoleEnum.RPCT], userData);
+          // Come prima: il ruolo USER è considerato solo con login obbligatorio
+          this.isUser = environment.oidc.force && this.authGuard.hasRolesFromUserData([RoleEnum.USER], userData);
+        })
+      );
     }
     this.responsiveFn();
   }
@@ -225,6 +221,7 @@ export class HeaderComponent implements OnInit, OnDestroy {
       this.onUserActivated.unsubscribe();
       this.onLoad.unsubscribe();
       this.onNavbarEvaluated.unsubscribe();
+      this.authSubscriptions.unsubscribe();
   }
 
   private showNotification(messageType: MessageType, message: string, position?: NotificationPosition) {
