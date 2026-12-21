@@ -1,0 +1,28 @@
+/* Spec 016/021: voci della AT map raccolte in sezioni */
+.atp-tree-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 16px; }
+.atp-tree-head h3 { font-size: 22px; font-weight: 700; margin: 0; }
+.atp-tree-actions { display: flex; gap: 14px; }
+.atp-link { background: none; border: 0; padding: 4px 0; font-size: 15px; font-weight: 600; color: var(--rpct-primary); text-decoration: underline; cursor: pointer; }
+.atp-tree, .atp-tree ul { list-style: none; margin: 0; padding: 0; }
+.atp-tree ul { margin-left: 14px; padding-left: 16px; border-left: 2px solid #e3e7ea; }
+.atp-tree li { margin: 6px 0; }
+.atp-sec summary { cursor: pointer; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; padding: 6px 0; list-style: none; }
+.atp-sec summary::-webkit-details-marker { display: none; }
+.atp-sec summary::before { content: '›'; color: var(--rpct-primary); font-weight: 700; font-size: 20px; line-height: 1; width: 12px; transition: transform .15s; }
+.atp-sec[open] > summary::before { transform: rotate(90deg); }
+.atp-sec summary:focus-visible { outline: 3px solid #1a1a1a; outline-offset: 2px; }
+.atp-node-name { font-size: 17px; font-weight: 700; }
+.atp-count { font-size: 14px; color: #4a5a68; }
+.atp-leaf { display: flex; flex-direction: column; gap: 2px; }
+.atp-leaf-name { font-size: 16px; font-weight: 600; }
+.atp-href { font-size: 15px; overflow-wrap: anywhere; }
+.atp-mono { font-family: 'Roboto Mono', var(--bs-font-monospace, monospace); font-size: 15px; }
+
+.atp-note { display: flex; flex-direction: column; gap: 4px; margin: 12px 0; padding: 10px 14px; font-size: 16px; background: #f6f8f7; border-left: 4px solid #8a9aa8; border-radius: 4px; }
+
+@media (max-width: 767.98px) {
+  .atp-tree ul { margin-left: 6px; padding-left: 10px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .atp-sec summary::before { transition: none; }
+}

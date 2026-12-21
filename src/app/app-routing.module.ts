@@ -52,16 +52,18 @@ const appRoutes: Routes = [
         data: { role: RoleEnum.RPCT }
       },
       {
+        // Spec 021: RPCT solo i propri enti (controllo nel componente); ADMIN e SUPERUSER tutte le PA
         path: 'dashboard/:codiceIpa',
         component: RpctDetailComponent,
         canActivate: [...oidcGuard, AuthGuard],
-        data: { role: RoleEnum.RPCT }
+        data: { role: [RoleEnum.RPCT, RoleEnum.ADMIN, RoleEnum.SUPERUSER] }
       },
       {
+        // RPCT: solo i propri enti (controllo nel componente); ADMIN e SUPERUSER: tutte le PA
         path: 'dashboard/:codiceIpa/atmap',
         component: RpctAtmapComponent,
         canActivate: [...oidcGuard, AuthGuard],
-        data: { role: RoleEnum.RPCT }
+        data: { role: [RoleEnum.RPCT, RoleEnum.ADMIN, RoleEnum.SUPERUSER] }
       },
       {
         // Spec 016: Monitoraggio AT map, solo amministratori

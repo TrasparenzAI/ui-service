@@ -71,3 +71,6 @@
   .rpct-chevron { grid-area: chev; align-self: start; }
   .rpct-col-ko:empty { display: none; }
 }
+
+/* Spec 021 */
+.rpct-at-schema { display: block; font-size: 15px; font-weight: 400; }

@@ -1,6 +1,6 @@
 import { Component, OnDestroy, OnInit } from '@angular/core';
 import { forkJoin, of, Subject } from 'rxjs';
-import { catchError, filter, switchMap, take, takeUntil } from 'rxjs/operators';
+import { catchError, filter, switchMap, take, takeUntil, tap } from 'rxjs/operators';
 import { OidcSecurityService } from 'angular-auth-oidc-client';
 import { CompanyService } from '../company/company.service';
 import { Company } from '../company/company.model';
@@ -10,6 +10,8 @@ import { AuthGuard } from '../../auth/auth-guard';
 import { RpctCountsService, RpctScan, RpctScanOrigin } from './rpct-counts.service';
 import { isRunningStatus } from './rpct-status';
 import { RpctAtmapService, RpctAtMapStatus } from './rpct-atmap.service';
+import { AtmapSchemaService } from '../atmap-monitor/atmap-schema.service';
+import { AtmapSchemaInfo } from '../atmap-monitor/atmap-schema-detector';
 import { RPCT_TOOLTIPS } from './rpct-tooltips';
 import { rpctIpas } from './rpct-user';
 
@@ -28,6 +30,8 @@ interface RpctTableRow {
   running: RpctScanOrigin | null;
   // Spec 008: AT map dell'ultima scansione completata ('loading' finché la chiamata non risponde)
   atmap: RpctAtMapStatus | 'loading';
+  /** Spec 021 (FR-016): schema adottato dalla AT map (null = senza file). */
+  atmapSchema: AtmapSchemaInfo | null;
 }
 
 const PAGE_SIZE = 5;
@@ -60,7 +64,8 @@ export class RpctDashboardComponent implements OnInit, OnDestroy {
     private companyService: CompanyService,
     private rpctCountsService: RpctCountsService,
     private authGuard: AuthGuard,
-    private rpctAtmapService: RpctAtmapService
+    private rpctAtmapService: RpctAtmapService,
+    private schemaService: AtmapSchemaService
   ) {}
 
   ngOnInit(): void {
@@ -103,12 +108,16 @@ export class RpctDashboardComponent implements OnInit, OnDestroy {
       sezioniNonRegolari: null,
       loading: true,
       running: null,
-      atmap: 'loading'
+      atmap: 'loading',
+      atmapSchema: null
     }));
 
     // Spec 008: stato AT map per PA, indipendente dal resto della tabella
-    this.rows.forEach(row => this.rpctAtmapService.last(row.codiceIpa).pipe(takeUntil(this.destroy$))
-      .subscribe(res => row.atmap = res.state));
+    this.rows.forEach(row => this.rpctAtmapService.last(row.codiceIpa).pipe(
+      tap(res => row.atmap = res.state),
+      switchMap(res => res.atMap?.found ? this.schemaService.detect(res.atMap.content, res.atMap.format) : of(null)),
+      takeUntil(this.destroy$)
+    ).subscribe(schema => row.atmapSchema = schema));
 
     // Spec 001: ultima scansione completata tra dedicate + globali, conteggi filtrati per codiceIpa
     this.rpctCountsService.listGlobalScans(true).pipe(

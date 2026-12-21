@@ -1,0 +1,25 @@
+{
+  "ufficiale": "v2.0",
+  "versioni": [
+    { "versione": "v1.0", "xsd": "urlmap-v1.0.schema.xsd", "json": "urlmap-v1.0.schema.json" },
+    { "versione": "v2.0", "xsd": "urlmap-v2.0.schema.xsd", "json": "urlmap-v2.0.schema.json" }
+  ],
+  "albero": {
+    "ordine": "v2.0",
+    "sezioni": [
+      "disposizioni_generali", "organizzazione", "consulenti_collaboratori", "personale", "selezione_del_personale",
+      "bandi_di_concorso", "performance", "enti_controllati", "attivita_e_procedimenti", "provvedimenti",
+      "bandi_gara_e_contratti", "sovvenzioni", "bilanci", "beni_immobili", "controlli_e_rilievi", "servizi_erogati",
+      "pagamenti", "pagamenti_amministrazione", "opere_pubbliche", "pianificazione_governo_territorio",
+      "informazioni_ambientali", "strutture_sanitarie_accreditate", "interventi_straordinari", "altri_contenuti"
+    ],
+    "sottosezioni": {
+      "piano_integrato_attivita_organizzazione": "disposizioni_generali",
+      "rischi_corruttivi_e_trasparenza": "disposizioni_generali",
+      "organi_di_indirizzo_politico_amministativo": "organizzazione",
+      "sanzioni_mancata_comunicazione_dati": "organizzazione",
+      "budget": "bilanci",
+      "nuclei_di_valutazione": "controlli_e_rilievi"
+    }
+  }
+}

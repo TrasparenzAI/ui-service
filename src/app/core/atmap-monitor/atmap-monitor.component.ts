@@ -1,28 +1,18 @@
 import { Component, ElementRef, OnDestroy, OnInit, ViewChild } from '@angular/core';
 import { ActivatedRoute, Router, Scroll } from '@angular/router';
 import { Subject } from 'rxjs';
-import { debounceTime, distinctUntilChanged, filter, takeUntil } from 'rxjs/operators';
+import { auditTime, debounceTime, filter, takeUntil } from 'rxjs/operators';
 import { RpctAtMap } from '../rpct/rpct-atmap.service';
 import { RpctScanService } from '../rpct/rpct-scan.service';
 import {
   ATMAP_STATO_ICON, ATMAP_STATO_LABEL, AtmapMonitorData, AtmapMonitorRow, AtmapMonitorService, AtmapStato, atmapStato,
   normalizeSearch, tramiteLabel
 } from './atmap-monitor.service';
-
-/** Spec 016: filtro di stato (riquadri e pulsanti a pillola comandano lo stesso filtro). */
-export type AtmapFiltro = 'tutte' | 'con' | 'senza' | 'invalido' | 'nonverificate';
-
-const FILTRI: AtmapFiltro[] = ['tutte', 'con', 'senza', 'invalido', 'nonverificate'];
-
-function matches(stato: AtmapStato, filtro: AtmapFiltro): boolean {
-  switch (filtro) {
-    case 'con': return stato === 'PRESENTE' || stato === 'SCHEMA_NON_VALIDO';
-    case 'senza': return stato === 'NON_PRESENTE';
-    case 'invalido': return stato === 'SCHEMA_NON_VALIDO';
-    case 'nonverificate': return stato === 'NON_VERIFICATA';
-    default: return true;
-  }
-}
+import { AtmapSchemaService } from './atmap-schema.service';
+import { origineLabel, origineTitle, schemaNelFile } from './atmap-schema-detector';
+import {
+  AtmapChip, AtmapDich, AtmapFiltro, AtmapSchemaFilter, AtmapTile, AtmapVer, FILTRI, canPick, clickTile, computeView, filterChips, isTileActive
+} from './atmap-monitor-filters';
 
 /**
  * Spec 016: Monitoraggio AT map (solo ADMIN e SUPERUSER).
@@ -32,7 +22,7 @@ function matches(stato: AtmapStato, filtro: AtmapFiltro): boolean {
   selector: 'app-atmap-monitor',
   templateUrl: './atmap-monitor.component.html',
   standalone: false,
-  styleUrls: ['../rpct/rpct-spinner.css', '../rpct/rpct-common.css', './atmap-monitor.component.css'],
+  styleUrls: ['../rpct/rpct-spinner.css', '../rpct/rpct-common.css', './atmap-monitor.component.css', './atmap-monitor-schema.css'],
   providers: [AtmapMonitorService, RpctScanService]
 })
 export class AtmapMonitorComponent implements OnInit, OnDestroy {
@@ -42,7 +32,7 @@ export class AtmapMonitorComponent implements OnInit, OnDestroy {
   readonly statoLabel = ATMAP_STATO_LABEL;
   readonly statoIcon = ATMAP_STATO_ICON;
   readonly filtroLabel: Record<AtmapFiltro, string> = {
-    tutte: 'Tutte', con: 'Con AT map', senza: 'Senza AT map', invalido: 'Schema non valido', nonverificate: 'Non verificabili'
+    tutte: 'Tutte', con: 'Con AT map', senza: 'Senza AT map', nonverificate: 'Non verificabili'
   };
 
   loading = true;
@@ -61,13 +51,34 @@ export class AtmapMonitorComponent implements OnInit, OnDestroy {
   // Valori calcolati
   /** Tipologie per il filtro: codice categoria IPA e descrizione. */
   tipologie: { codice: string; label: string }[] = [];
-  summary = { totale: 0, presente: 0, invalido: 0, nonPresente: 0, nonVerificata: 0, con: 0 };
-  counts: Record<AtmapFiltro, number> = { tutte: 0, con: 0, senza: 0, invalido: 0, nonverificate: 0 };
+  summary = { totale: 0, presente: 0, nonPresente: 0, nonVerificata: 0 };
+  counts: Record<AtmapFiltro, number> = { tutte: 0, con: 0, senza: 0, nonverificate: 0 };
+  /** Amministrazioni per tipologia con gli altri filtri attivi. */
+  tipoCounts: Record<string, number> = {};
   filtered: AtmapMonitorRow[] = [];
   pageRows: AtmapMonitorRow[] = [];
   selected: AtmapMonitorRow | null = null;
-  /** Voci mappate per record: undefined = in caricamento, null = non leggibile. */
-  mapped = new Map<number, { mappate: number; previste: number } | null>();
+  // Spec 021: filtri e riepilogo dello schema
+  ver: AtmapVer = '';
+  dich: AtmapDich = '';
+  /** Spec 021 (FR-024): chip di "Stai filtrando su". */
+  chips: AtmapChip[] = [];
+  analysis = { done: 0, total: 0 };
+  /** Conteggi per ogni scelta dei filtri dello schema ("gruppo:valore"). */
+  facets: Record<string, number> = {};
+  readonly schemaGroups: { name: AtmapSchemaFilter; label: string; options: { value: string; label: string }[] }[] = [
+    // Le versioni arrivano dall'elenco degli schemi (assets/atmap-schemas/index.json): vedi loadVersions()
+    { name: 'ver', label: 'Schema adottato', options: [{ value: 'nr', label: 'Non rilevato' }] },
+    { name: 'dich', label: 'Schema nel file', options: [
+      { value: 'si', label: 'Indicato' }, { value: 'no', label: 'Non indicato' },
+      { value: 'altro', label: 'Non riconosciuto' }
+    ] }
+  ];
+  /** Spec 021: versione dello schema da adottare, dall'elenco degli schemi. */
+  ufficiale = '';
+  readonly origineLabel = origineLabel;
+  readonly origineTitle = origineTitle;
+  private analyzed$ = new Subject<void>();
 
   private search$ = new Subject<string>();
   private destroy$ = new Subject<void>();
@@ -75,15 +86,18 @@ export class AtmapMonitorComponent implements OnInit, OnDestroy {
   /** Posizione da ripristinare dopo la navigazione (il router torna in cima a ogni cambio di URL). */
   private keepScrollAt: { top: number; at: number } | null = null;
 
+  @ViewChild('chipsBox') chipsBox?: ElementRef<HTMLElement>;
   @ViewChild('tableTop') tableTop?: ElementRef<HTMLElement>;
 
   constructor(
     private route: ActivatedRoute,
     private router: Router,
-    private monitorService: AtmapMonitorService
+    private monitorService: AtmapMonitorService,
+    private schemaService: AtmapSchemaService
   ) {}
 
   ngOnInit(): void {
+    this.loadVersions();
     this.route.queryParamMap.pipe(takeUntil(this.destroy$)).subscribe(params => {
       this.q = params.get('q') || '';
       this.searchText = this.q;
@@ -92,9 +106,14 @@ export class AtmapMonitorComponent implements OnInit, OnDestroy {
       this.filtro = FILTRI.includes(stato) ? stato : 'tutte';
       this.page = Math.max(1, Number(params.get('page')) || 1);
       this.pa = params.get('pa');
+      const ver = params.get('ver') as AtmapVer;
+      this.ver = ver === 'nr' || /^v[0-9][0-9.]*$/.test(ver || '') ? ver : '';
+      const dich = params.get('dich') as AtmapDich;
+      this.dich = ['si', 'no', 'altro'].includes(dich) ? dich : '';
       this.recompute();
     });
-    this.search$.pipe(debounceTime(300), distinctUntilChanged(), takeUntil(this.destroy$))
+    // Si confronta con la ricerca attiva, non con l'ultimo testo scritto: riquadri e chip la cambiano senza passare di qui
+    this.search$.pipe(debounceTime(300), filter(q => q.trim() !== this.q), takeUntil(this.destroy$))
       .subscribe(q => this.setParams({ q: q.trim() || null, page: null }));
     // Filtri, pagina e pannello cambiano solo i query param: niente salto in cima alla pagina
     this.router.events.pipe(filter((event): event is Scroll => event instanceof Scroll), takeUntil(this.destroy$))
@@ -106,6 +125,8 @@ export class AtmapMonitorComponent implements OnInit, OnDestroy {
         if (!keep || Date.now() - keep.at > 1000) return;
         setTimeout(() => window.scrollTo({ top: keep.top }));
       });
+    // Spec 021: durante l'analisi degli schemi i conteggi si aggiornano al massimo 3 volte al secondo
+    this.analyzed$.pipe(auditTime(300), takeUntil(this.destroy$)).subscribe(() => this.recompute());
     this.load();
   }
 
@@ -121,12 +142,75 @@ export class AtmapMonitorComponent implements OnInit, OnDestroy {
           .sort((a, b) => a.codice.localeCompare(b.codice, 'it', { numeric: true }));
         this.loading = false;
         this.recompute();
+        this.analyzeSchemas();
       },
       error: () => {
         this.loading = false;
         this.loadError = true;
       }
     });
+  }
+
+  /** Spec 021 (FR-013): analisi dello schema di tutte le AT map trovate, in background. */
+  private analyzeSchemas(): void {
+    if (!this.data) return;
+    this.monitorService.analyzeAll(this.data.rows, (done, total) => this.analysis = { done, total })
+      .pipe(takeUntil(this.destroy$))
+      .subscribe({ next: () => this.analyzed$.next(), complete: () => this.recompute() });
+  }
+
+  get analyzing(): boolean {
+    return this.analysis.done < this.analysis.total;
+  }
+
+  /** Spec 021: opzioni del filtro "Schema adottato" dall'elenco degli schemi, quello da adottare per primo. */
+  private loadVersions(): void {
+    this.schemaService.schemas().pipe(takeUntil(this.destroy$)).subscribe(set => {
+      if (!set) return;
+      this.ufficiale = set.ufficiale;
+      const versioni = set.versioni.map(v => v.versione)
+        .sort((a, b) => a === set.ufficiale ? -1 : b === set.ufficiale ? 1 : b.localeCompare(a, undefined, { numeric: true }));
+      this.schemaGroups[0].options = [
+        ...versioni.map(v => ({ value: v, label: v })),
+        { value: 'nr', label: 'Non rilevato' }
+      ];
+      this.recompute();
+    });
+  }
+
+  /** Spec 021 (FR-024): filtri attivi, con le stesse parole dei menu. */
+  private activeChips(): AtmapChip[] {
+    const t = this.tipologie.find(x => x.codice === this.tipo);
+    return filterChips(this.filtro, [
+      { key: 'tipo', label: 'Tipologia', value: t ? this.tipologiaConCodice(t.codice, t.label) : this.tipo },
+      ...this.schemaGroups.map(g => {
+        const value = this.schemaValue(g.name);
+        return { key: g.name, label: g.label, value: g.options.find(o => o.value === value)?.label || value };
+      }),
+      { key: 'q', label: 'Ricerca', value: this.q.trim() }
+    ]);
+  }
+
+  /** Torna alla vista base: tutte le amministrazioni, menu e ricerca ai valori predefiniti. */
+  clearFilters(): void {
+    this.setTile('tutte');
+    setTimeout(() => this.chipsBox?.nativeElement.focus());
+  }
+
+  /** Toglie un solo filtro; gli altri restano. */
+  removeChip(chip: AtmapChip): void {
+    if (!chip.key) return;
+    if (chip.key === 'q') {
+      this.searchText = '';
+      this.search$.next('');
+    }
+    this.setParams({ [chip.key === 'filtro' ? 'stato' : chip.key]: null, page: null });
+    // Il pulsante premuto sparisce: il focus resta sulla riga dei filtri attivi
+    setTimeout(() => this.chipsBox?.nativeElement.focus());
+  }
+
+  get schemaFilterActive(): boolean {
+    return !!(this.ver || this.dich);
   }
 
   get progressPct(): number {
@@ -136,47 +220,32 @@ export class AtmapMonitorComponent implements OnInit, OnDestroy {
   /** Ricalcola riepilogo, conteggi, righe filtrate e pagina visibile. */
   private recompute(): void {
     const rows = this.data?.rows || [];
-    const s = { totale: rows.length, presente: 0, invalido: 0, nonPresente: 0, nonVerificata: 0, con: 0 };
+    const s = { totale: rows.length, presente: 0, nonPresente: 0, nonVerificata: 0 };
     rows.forEach(r => {
       if (r.stato === 'PRESENTE') s.presente++;
-      else if (r.stato === 'SCHEMA_NON_VALIDO') s.invalido++;
       else if (r.stato === 'NON_PRESENTE') s.nonPresente++;
       else s.nonVerificata++;
     });
-    s.con = s.presente + s.invalido;
     this.summary = s;
 
-    const q = normalizeSearch(this.q.trim());
-    const base = rows.filter(r => (!q || r.search.includes(q)) && (!this.tipo || r.codiceTipologia === this.tipo));
-    const counts: Record<AtmapFiltro, number> = { tutte: base.length, con: 0, senza: 0, invalido: 0, nonverificate: 0 };
-    base.forEach(r => FILTRI.slice(1).forEach(f => { if (matches(r.stato, f)) counts[f]++; }));
-    this.counts = counts;
-    this.filtered = this.filtro === 'tutte' ? base : base.filter(r => matches(r.stato, this.filtro));
+    // Spec 016/021: filtri e conteggi di ogni scelta (atmap-monitor-filters.ts)
+    const view = computeView(rows, this.filterState, {
+      ver: this.schemaGroups[0].options.map(o => o.value),
+      dich: this.schemaGroups[1].options.map(o => o.value)
+    });
+    this.facets = view.facets;
+    this.counts = view.counts;
+    this.tipoCounts = view.tipoCounts;
+    this.filtered = view.filtered;
+    this.chips = this.activeChips();
     if (this.page > this.pages) this.page = this.pages;
     const start = (this.page - 1) * this.pageSize;
     this.pageRows = this.filtered.slice(start, start + this.pageSize);
-    this.loadMapped();
     this.selected = this.pa ? rows.find(r => r.codiceIpa === this.pa) || null : null;
   }
 
-  /** Spec 016 (D-E): voci mappate solo per le righe visibili con AT map. */
-  private loadMapped(): void {
-    this.pageRows
-      .filter(r => r.recordId !== null && (r.stato === 'PRESENTE' || r.stato === 'SCHEMA_NON_VALIDO') && !this.mapped.has(r.recordId))
-      .forEach(r => {
-        const id = r.recordId as number;
-        this.monitorService.mappedOf(id).pipe(takeUntil(this.destroy$)).subscribe(m => {
-          this.mapped.set(id, m);
-        });
-      });
-  }
-
-  mappedOf(row: AtmapMonitorRow): { mappate: number; previste: number } | null | undefined {
-    return row.recordId === null ? null : this.mapped.get(row.recordId);
-  }
-
-  isMappedLoading(row: AtmapMonitorRow): boolean {
-    return row.recordId !== null && !this.mapped.has(row.recordId);
+  isSchemaLoading(row: AtmapMonitorRow): boolean {
+    return row.recordId !== null && row.schema === undefined;
   }
 
   get pages(): number {
@@ -200,7 +269,7 @@ export class AtmapMonitorComponent implements OnInit, OnDestroy {
 
   get barAria(): string {
     const s = this.summary;
-    return `Presente ${s.presente}, Schema non valido ${s.invalido}, Non presente ${s.nonPresente}, Non verificabile ${s.nonVerificata}`;
+    return `Presente ${s.presente}, Non presente ${s.nonPresente}, Non verificabile ${s.nonVerificata}`;
   }
 
   // ---- Azioni (aggiornano l'URL; il resto segue da queryParamMap) ----
@@ -215,6 +284,47 @@ export class AtmapMonitorComponent implements OnInit, OnDestroy {
 
   setFiltro(filtro: AtmapFiltro): void {
     this.setParams({ stato: filtro === 'tutte' ? null : filtro, page: null });
+  }
+
+  /**
+   * Riquadri in alto: viste complete (azzerano gli altri filtri), così la lista ha il numero del riquadro;
+   * un secondo clic sul riquadro attivo torna a tutte. I menu a tendina restano combinabili.
+   */
+  setTile(tile: AtmapTile): void {
+    const s = clickTile(this.filterState, tile);
+    this.searchText = s.q;
+    // Annulla una ricerca appena scritta e non ancora applicata
+    this.search$.next(s.q);
+    this.setParams({ q: s.q || null, tipo: s.tipo || null, stato: s.filtro === 'tutte' ? null : s.filtro,
+      ver: s.ver || null, dich: s.dich || null, page: null });
+  }
+
+  tileActive(tile: AtmapTile): boolean {
+    return isTileActive(this.filterState, tile);
+  }
+
+  /** Stato dei filtri per atmap-monitor-filters.ts (ricerca normalizzata). */
+  private get filterState() {
+    return { q: normalizeSearch(this.q.trim()), tipo: this.tipo, filtro: this.filtro, ver: this.ver, dich: this.dich };
+  }
+
+  /** Scelta di un menu selezionabile: dà almeno una amministrazione con gli altri filtri (o i numeri sono provvisori). */
+  pickable(count: number, selected: boolean, schemaMenu = false): boolean {
+    return canPick(count, selected, this.analyzing && (schemaMenu || this.schemaFilterActive));
+  }
+
+  /** Spec 021: un filtro dello schema (gli altri restano come sono: AND). */
+  setSchemaFilter(name: AtmapSchemaFilter, value: string): void {
+    this.setParams({ [name]: value || null, page: null });
+  }
+
+  schemaValue(name: AtmapSchemaFilter): string {
+    return name === 'ver' ? this.ver : this.dich;
+  }
+
+  /** Numero di righe con quella scelta, tenendo conto di tutti gli altri filtri attivi. */
+  facet(name: AtmapSchemaFilter, value: string): number {
+    return this.facets[`${name}:${value}`] || 0;
   }
 
   /** Cambio pagina: si resta dove si è, salvo che l'inizio della tabella sia sopra lo schermo. */
@@ -245,6 +355,14 @@ export class AtmapMonitorComponent implements OnInit, OnDestroy {
     row.tramite = record.found ? tramiteLabel(record.discoveredBy, record.format, record.url) : null;
     row.ultimoControllo = record.updatedAt || record.createdAt;
     row.errorMessage = record.errorMessage;
+    // Spec 021: nuovo file = schema da rileggere
+    row.schema = record.found ? undefined : null;
+    if (record.found) {
+      this.monitorService.analyzeRecord(record.id).pipe(takeUntil(this.destroy$)).subscribe(a => {
+        row.schema = a;
+        this.recompute();
+      });
+    }
     this.recompute();
   }
 
@@ -255,12 +373,18 @@ export class AtmapMonitorComponent implements OnInit, OnDestroy {
 
   /** Scarica in CSV le amministrazioni che rispettano ricerca e filtri attivi (tutte le pagine). */
   downloadCsv(): void {
+    // Spec 021 (FR-014): colonne dello schema (vuote se l'AT map non c'è o il file non si legge)
     const header = ['Codice IPA', 'Amministrazione', 'Codice tipologia', 'Tipologia', 'Stato AT map',
-      'Individuata tramite', 'URL AT map', 'Ultimo controllo', 'Errore'];
-    const lines = this.filtered.map(r => [
-      r.codiceIpa, r.nome, r.codiceTipologia || '', r.tipologia === '—' ? '' : r.tipologia, this.statoLabel[r.stato],
-      r.tramite || '', r.url || '', r.ultimoControllo ? r.ultimoControllo.substring(0, 10) : '', r.errorMessage || ''
-    ]);
+      'Individuata tramite', 'URL AT map', 'Ultimo controllo', 'Errore',
+      'Schema adottato', 'Schema nel file', 'Riferimento scritto nel file'];
+    const lines = this.filtered.map(r => {
+      const a = r.schema;
+      return [
+        r.codiceIpa, this.nomeOf(r), r.codiceTipologia || '', r.tipologia === '—' ? '' : r.tipologia, this.statoLabel[r.stato],
+        r.tramite || '', r.url || '', r.ultimoControllo ? r.ultimoControllo.substring(0, 10) : '', r.errorMessage || '',
+        a ? (a.versione || 'Non rilevato') : '', a ? schemaNelFile(a) : '', a?.dichiarazione || ''
+      ];
+    });
     const cell = (value: string) => {
       // Spec 020 (FR-003): URL ed errori arrivano dai siti delle PA; un apice evita che Excel li esegua come formule
       const s = /^[=+\-@\t\r]/.test(value) ? `'${value}` : value;
@@ -277,12 +401,17 @@ export class AtmapMonitorComponent implements OnInit, OnDestroy {
     setTimeout(() => URL.revokeObjectURL(url));
   }
 
+  /** Spec 021 (FR-005): nome mostrato; per un codice non più in elenco lo si dice. */
+  nomeOf(row: AtmapMonitorRow): string {
+    return row.nome || (row.fuoriElenco ? 'Amministrazione non più in elenco' : row.codiceIpa);
+  }
+
   nameId(row: AtmapMonitorRow): string {
     return `atm-name-${row.codiceIpa}`;
   }
 
   isWarn(row: AtmapMonitorRow): boolean {
-    return row.stato === 'NON_PRESENTE' || row.stato === 'SCHEMA_NON_VALIDO';
+    return row.stato === 'NON_PRESENTE';
   }
 
   private setParams(params: Record<string, string | number | null>, scrollTo = window.scrollY): void {
