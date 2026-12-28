@@ -2,7 +2,7 @@ import {
   AfterViewInit, Component, ElementRef, EventEmitter, HostListener, Input, OnChanges, OnDestroy, Output, ViewChild
 } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
-import { Subject, Subscription, timer } from 'rxjs';
+import { forkJoin, Subject, Subscription, timer } from 'rxjs';
 import { filter, switchMap, take, takeUntil, tap } from 'rxjs/operators';
 import { RpctAtMap } from '../rpct/rpct-atmap.service';
 import { parseAtMapContent } from '../rpct/rpct-atmap-parser';
@@ -10,7 +10,9 @@ import { RpctScanService } from '../rpct/rpct-scan.service';
 import {
   ATMAP_STATO_ICON, ATMAP_STATO_LABEL, AtmapMonitorRow, AtmapMonitorService, AtmapStato, atmapStato, tramiteLabel
 } from './atmap-monitor.service';
-import { AtmapTree, AtmapTreeNode, buildAtmapTree } from './atmap-schema';
+import { AtmapSchemaInfo, schemaNelFile } from './atmap-schema-detector';
+import { AtmapSchemaService } from './atmap-schema.service';
+import { AtmapTree, buildAtmapTree } from './atmap-tree';
 
 /** Spec 016 (D-G): intervallo di controllo della scansione avviata da "Verifica di nuovo". */
 const POLLING_MS = 15000;
@@ -25,7 +27,7 @@ const MAX_STATUS_ERRORS = 4;
   selector: 'app-atmap-monitor-panel',
   templateUrl: './atmap-monitor-panel.component.html',
   standalone: false,
-  styleUrls: ['../rpct/rpct-spinner.css', '../rpct/rpct-common.css', './atmap-monitor-panel.component.css']
+  styleUrls: ['../rpct/rpct-spinner.css', '../rpct/rpct-common.css', './atmap-monitor-panel.component.css', './atmap-tree.css']
 })
 export class AtmapMonitorPanelComponent implements OnChanges, AfterViewInit, OnDestroy {
 
@@ -38,13 +40,17 @@ export class AtmapMonitorPanelComponent implements OnChanges, AfterViewInit, OnD
 
   readonly statoLabel = ATMAP_STATO_LABEL;
   readonly statoIcon = ATMAP_STATO_ICON;
+  readonly schemaNelFile = schemaNelFile;
 
   loading = true;
   record: RpctAtMap | null = null;
   stato: AtmapStato = 'NON_VERIFICATA';
   lastModified: string | null = null;
+  /** Spec 021: schema adottato dal file; undefined = in corso. */
+  schema: AtmapSchemaInfo | null | undefined = undefined;
+  /** Spec 021 (FR-022): voci del file in sezioni, solo da consultare. */
   tree: AtmapTree | null = null;
-  treeError: string | null = null;
+  fileError: string | null = null;
   checking = false;
   checkError: string | null = null;
 
@@ -53,7 +59,11 @@ export class AtmapMonitorPanelComponent implements OnChanges, AfterViewInit, OnD
   private pollingSub: Subscription | null = null;
   private destroy$ = new Subject<void>();
 
-  constructor(private monitorService: AtmapMonitorService, private scanService: RpctScanService) {
+  constructor(
+    private monitorService: AtmapMonitorService,
+    private scanService: RpctScanService,
+    private schemaService: AtmapSchemaService
+  ) {
     this.previousOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
   }
@@ -77,9 +87,7 @@ export class AtmapMonitorPanelComponent implements OnChanges, AfterViewInit, OnD
     const codiceIpa = this.row.codiceIpa;
     this.loading = true;
     this.record = null;
-    this.tree = null;
-    this.treeError = null;
-    this.lastModified = null;
+    this.resetFile();
     this.stato = this.row.stato;
     this.monitorService.lastOf(codiceIpa).pipe(takeUntil(this.destroy$)).subscribe(record => {
       if (codiceIpa !== this.row.codiceIpa) return;
@@ -94,19 +102,37 @@ export class AtmapMonitorPanelComponent implements OnChanges, AfterViewInit, OnD
     if (record && (record.id !== this.row.recordId || this.stato !== this.row.stato)) {
       this.updated.emit(record);
     }
+    this.resetFile();
     if (record?.found) {
       const parsed = parseAtMapContent(record.content, record.format);
       this.lastModified = parsed.lastModified;
-      if (parsed.error) {
-        this.treeError = parsed.error;
-      } else {
-        this.tree = buildAtmapTree(parsed.entries);
-      }
+      this.fileError = parsed.error;
+      this.schema = undefined;
+      const codiceIpa = this.row.codiceIpa;
+      forkJoin([this.schemaService.detect(record.content, record.format), this.schemaService.schemas()])
+        .pipe(takeUntil(this.destroy$)).subscribe(([schema, set]) => {
+          if (codiceIpa !== this.row.codiceIpa) return;
+          this.schema = schema;
+          this.tree = parsed.entries.length ? buildAtmapTree(parsed.entries, set) : null;
+        });
+    } else {
+      this.schema = null;
     }
   }
 
+  private resetFile(): void {
+    this.lastModified = null;
+    this.schema = undefined;
+    this.tree = null;
+    this.fileError = null;
+  }
+
+  expandAll(open: boolean): void {
+    this.dialog?.nativeElement.querySelectorAll<HTMLDetailsElement>('details.atp-sec').forEach(d => d.open = open);
+  }
+
   get hasFile(): boolean {
-    return this.stato === 'PRESENTE' || this.stato === 'SCHEMA_NON_VALIDO';
+    return this.stato === 'PRESENTE';
   }
 
   get tramite(): string {
@@ -115,24 +141,6 @@ export class AtmapMonitorPanelComponent implements OnChanges, AfterViewInit, OnD
 
   get checkedAt(): string | null {
     return this.record?.updatedAt || this.record?.createdAt || this.row.ultimoControllo;
-  }
-
-  /** Spec 016 (D-F): il backend salva un solo messaggio; lo si divide per riga o per ";". */
-  get errori(): string[] {
-    const message = this.record?.errorMessage || '';
-    return message.split(/\r?\n|;\s*/).map(s => s.trim()).filter(Boolean);
-  }
-
-  missingChildren(node: AtmapTreeNode): number {
-    return node.figli.filter(child => !child.presente).length;
-  }
-
-  presentChildren(node: AtmapTreeNode): number {
-    return node.figli.filter(child => child.presente).length;
-  }
-
-  expandAll(open: boolean): void {
-    this.dialog?.nativeElement.querySelectorAll<HTMLDetailsElement>('details.atp-sec').forEach(d => d.open = open);
   }
 
   /** Spec 016 (D-G): "Verifica di nuovo" = scansione dedicata (comprende il controllo dell'AT map). */
@@ -167,8 +175,6 @@ export class AtmapMonitorPanelComponent implements OnChanges, AfterViewInit, OnD
             this.checking = false;
             if (codiceIpa !== this.row.codiceIpa) return;
             if (failed) this.checkError = 'La verifica non è andata a buon fine.';
-            this.tree = null;
-            this.treeError = null;
             this.apply(record);
           });
         });

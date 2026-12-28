@@ -1,0 +1,524 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<!-- Created with Liquid Studio 2020 (https://www.liquid-technologies.com) -->
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" 
+           xmlns="https://guida-servizi.anticorruzione.it/trasparenza/amministrazione-trasparente/atmap"
+           targetNamespace="https://guida-servizi.anticorruzione.it/trasparenza/amministrazione-trasparente/atmap"
+           elementFormDefault="qualified">
+    <xs:simpleType name="DateTypeDef">
+        <xs:annotation>
+            <xs:documentation>Data in formato GG/MM/AAAA</xs:documentation>
+        </xs:annotation>
+        <xs:restriction base="xs:string">
+            <xs:pattern value="((0[1-9]|[12][0-9]|3[01])\/(0[1-9]|1[0-2])\/([2]\d{3}))"/>
+        </xs:restriction>
+    </xs:simpleType>
+    <xs:simpleType name="URLTypeDef">
+        <xs:restriction base="xs:string">
+            <xs:pattern value="(https:\/\/www\.|http:\/\/www\.|https:\/\/|http:\/\/)?[-_\/a-zA-Z]{2,}(\.[-_\/a-zA-Z]{2,})(\.[-_\/a-zA-Z]{2,})?\/[-_\/a-zA-Z0-9]{2,}|((https:\/\/www\.|http:\/\/www\.|https:\/\/|http:\/\/)?[-_\/a-zA-Z]{2,}(\.[-_\/a-zA-Z]{2,})(\.[-_\/a-zA-Z]{2,})?)|(https:\/\/www\.|http:\/\/www\.|https:\/\/|http:\/\/)?[-_\/a-zA-Z0-9]{2,}\.[-_\/a-zA-Z0-9]{2,}\.[-_\/a-zA-Z0-9]{2,}(\.[-_\/a-zA-Z0-9]{2,})?"/>
+        </xs:restriction>
+    </xs:simpleType>
+    <xs:complexType name="SitemapSubC1TypeDef">
+        <xs:sequence>
+            <!-- Amministrazione Trasparente -->
+            <xs:element name="amministrazione_trasparente" type="URLTypeDef" minOccurs="1" maxOccurs="1"></xs:element>
+            <!-- Disposizioni Generali -->
+            <xs:element name="disposizioni_generali" type="URLTypeDef" minOccurs="1" maxOccurs="1"></xs:element>
+            <!-- Atti generali -->
+            <xs:element name="atti_generali" type="URLTypeDef" minOccurs="1" maxOccurs="1"></xs:element>
+            <!-- PIAO YYYY -->
+            <xs:element name="piao_yyyy" type="URLTypeDef" minOccurs="1" maxOccurs="1"></xs:element>
+            <!-- Organizzazione -->
+            <xs:element name="organizzazione" type="URLTypeDef" minOccurs="1" maxOccurs="1"></xs:element>
+            <!-- Titolari di incarichi politici, di amministrazione, di direzione o di governo -->
+            <xs:element name="titolari_incarichi_politici" type="URLTypeDef" minOccurs="1" maxOccurs="1"></xs:element>
+            <!-- Telefono e posta elettronica -->
+            <xs:element name="telefono_e_posta_elettronica" type="URLTypeDef" minOccurs="1" maxOccurs="1"></xs:element>
+            <!-- Sanzioni per mancata comunicazione dei dati org -->
+            <xs:element name="sanzioni_mancata_comunicazione_dati_org" type="URLTypeDef" minOccurs="1" maxOccurs="1"></xs:element>
+            <!-- Articolazione degli uffici -->
+            <xs:element name="articolazione_uffici" type="URLTypeDef" minOccurs="1" maxOccurs="1"></xs:element>
+            <!-- Consulenti e collaboratori -->
+            <xs:element name="consulenti_collaboratori" type="URLTypeDef" minOccurs="1" maxOccurs="1"></xs:element>
+            <!-- Titolari di incarichi di collaborazione e consulenza -->
+            <xs:element name="titolari_incarichi_collaborazione_consulenza" type="URLTypeDef" minOccurs="1" maxOccurs="1"></xs:element>
+            <!-- Personale -->
+            <xs:element name="personale" type="URLTypeDef" minOccurs="1" maxOccurs="1"></xs:element>
+            <!-- Titolari di incarichi dirigenziali amministrativi di vertice -->
+            <xs:element name="titolari_incarichi_dirigenziali" type="URLTypeDef" minOccurs="1" maxOccurs="1"></xs:element>
+            <!-- Dirigenti cessati -->
+            <xs:element name="dirigenti_cessati" type="URLTypeDef" minOccurs="1" maxOccurs="1"></xs:element>
+            <!-- Sanzioni per mancata comunicazione dei dati pers -->
+            <xs:element name="sanzioni_mancata_comunicazione_dati_pers" type="URLTypeDef" minOccurs="1" maxOccurs="1"></xs:element>
+            <!-- Posizioni organizzative -->
+            <xs:element name="posizioni_organizzative" type="URLTypeDef" minOccurs="1" maxOccurs="1"></xs:element>
+            <!-- Dotazione organica -->
+            <xs:element name="dotazione_organica" type="URLTypeDef" minOccurs="1" maxOccurs="1"></xs:element>
+            <!-- Personale non a tempo indeterminato -->
+            <xs:element name="personale_non_indeterminato" type="URLTypeDef" minOccurs="1" maxOccurs="1"></xs:element>
+            <!-- Tassi di assenza -->
+            <xs:element name="tassi_di_assenza" type="URLTypeDef" minOccurs="1" maxOccurs="1"></xs:element>
+            <!-- Incarichi conferiti e autorizzati ai dipendenti -->
+            <xs:element name="incarichi_conferiti_e_autorizzati_ai_dipendenti" type="URLTypeDef" minOccurs="1" maxOccurs="1"></xs:element>
+            <!-- Contrattazione collettiva -->
+            <xs:element name="contrattazione_collettiva" type="URLTypeDef" minOccurs="1" maxOccurs="1"></xs:element>
+            <!-- Contrattazione integrativa -->
+            <xs:element name="contrattazione_integrativa" type="URLTypeDef" minOccurs="1" maxOccurs="1"></xs:element>
+            <!-- OIV -->
+            <xs:element name="oiv" type="URLTypeDef" minOccurs="1" maxOccurs="1"></xs:element>
+            <!-- Bandi di concorso -->
+            <xs:element name="bandi_di_concorso" type="URLTypeDef" minOccurs="1" maxOccurs="1"></xs:element>
+            <!-- Performance -->
+            <xs:element name="performance" type="URLTypeDef" minOccurs="1" maxOccurs="1"></xs:element>
+            <!-- Ammontare complessivo dei premi -->
+            <xs:element name="ammontare_complessivo_dei_premi" type="URLTypeDef" minOccurs="1" maxOccurs="1"></xs:element>
+            <!-- Dati relativi ai premi -->
+            <xs:element name="dati_relativi_ai_premi" type="URLTypeDef" minOccurs="1" maxOccurs="1"></xs:element>
+            <!-- Enti controllati -->
+            <xs:element name="enti_controllati" type="URLTypeDef" minOccurs="1" maxOccurs="1"></xs:element>
+            <!-- Enti pubblici vigilati -->
+            <xs:element name="enti_pubblici_vigilati" type="URLTypeDef" minOccurs="1" maxOccurs="1"></xs:element>
+            <!-- Societa' partecipate -->
+            <xs:element name="societa_partecipate" type="URLTypeDef" minOccurs="1" maxOccurs="1"></xs:element>
+            <!-- Enti di diritto privato controllati -->
+            <xs:element name="enti_diritto_privato_controllati" type="URLTypeDef" minOccurs="1" maxOccurs="1"></xs:element>
+            <!-- Rappresentazione grafica -->
+            <xs:element name="rappresentazione_grafica" type="URLTypeDef" minOccurs="1" maxOccurs="1"></xs:element>
+            <!-- Attivita' e procedimenti -->
+            <xs:element name="attivita_e_procedimenti" type="URLTypeDef" minOccurs="1" maxOccurs="1"></xs:element>
+            <!-- Tipologie di procedimento -->
+            <xs:element name="tipologie_di_procedimento" type="URLTypeDef" minOccurs="1" maxOccurs="1"></xs:element>
+            <!-- Dichiarazioni sostitutive e acquisizione di ufficio dei dati -->
+            <xs:element name="dichiarazioni_sostitutive" type="URLTypeDef" minOccurs="1" maxOccurs="1"></xs:element>
+            <!-- Provvedimenti -->
+            <xs:element name="provvedimenti" type="URLTypeDef" minOccurs="1" maxOccurs="1"></xs:element>
+            <!-- Provvedimenti organo di indirizzo politico -->
+            <xs:element name="provvedimenti_organo_indirizzo_politico" type="URLTypeDef" minOccurs="1" maxOccurs="1"></xs:element>
+            <!-- Provvedimenti dirigenti amministrativi -->
+            <xs:element name="provvedimenti_dirigenti_amministrativi" type="URLTypeDef" minOccurs="1" maxOccurs="1"></xs:element>
+            <!-- Bandi di gara e contratti -->
+            <xs:element name="bandi_gara_e_contratti" type="URLTypeDef" minOccurs="1" maxOccurs="1"></xs:element>
+            <!-- Sovvenzioni, contributi, sussidi, vantaggi economici -->
+            <xs:element name="sovvenzioni" type="URLTypeDef" minOccurs="1" maxOccurs="1"></xs:element>
+            <!-- Criteri e modalita' -->
+            <xs:element name="criteri_e_modalita" type="URLTypeDef" minOccurs="1" maxOccurs="1"></xs:element>
+            <!-- Atti di concessione -->
+            <xs:element name="atti_di_concessione" type="URLTypeDef" minOccurs="1" maxOccurs="1"></xs:element>
+            <!-- Bilanci -->
+            <xs:element name="bilanci" type="URLTypeDef" minOccurs="1" maxOccurs="1"></xs:element>
+            <!-- Bilancio preventivo e consuntivo -->
+            <xs:element name="bilancio_preventivo_e_consuntivo" type="URLTypeDef" minOccurs="1" maxOccurs="1"></xs:element>
+            <!-- Piano degli indicatori e dei risultati attesi di bilancio -->
+            <xs:element name="piano_indicatori_e_bilancio" type="URLTypeDef" minOccurs="1" maxOccurs="1"></xs:element>
+            <!-- Beni immobili e gestione patrimonio -->
+            <xs:element name="beni_immobili" type="URLTypeDef" minOccurs="1" maxOccurs="1"></xs:element>
+            <!-- Patrimonio immobiliare -->
+            <xs:element name="patrimonio_immobiliare" type="URLTypeDef" minOccurs="1" maxOccurs="1"></xs:element>
+            <!-- Canoni di locazione o affitto -->
+            <xs:element name="canoni_locazione_o_affitto" type="URLTypeDef" minOccurs="1" maxOccurs="1"></xs:element>
+            <!-- Controlli e rilievi sull'amministrazione -->
+            <xs:element name="controlli_e_rilievi" type="URLTypeDef" minOccurs="1" maxOccurs="1"></xs:element>
+            <!-- Organismi indipendenti di valutazione, nuclei di valutazione o altri organismi con funzioni analoghe -->
+            <xs:element name="organismi_indipendenti_valutazione" type="URLTypeDef" minOccurs="1" maxOccurs="1"></xs:element>
+            <!-- Corte dei conti -->
+            <xs:element name="corte_dei_conti" type="URLTypeDef" minOccurs="1" maxOccurs="1"></xs:element>
+            <!-- Organi di revisione amministrativa e contabile -->
+            <xs:element name="organi_revisione_amministrativa_e_contabile" type="URLTypeDef" minOccurs="1" maxOccurs="1"></xs:element>
+            <!-- Servizi erogati -->
+            <xs:element name="servizi_erogati" type="URLTypeDef" minOccurs="1" maxOccurs="1"></xs:element>
+            <!-- Carta dei servizi e standard di qualita' -->
+            <xs:element name="servizi_e_standard_di_qualita" type="URLTypeDef" minOccurs="1" maxOccurs="1"></xs:element>
+            <!-- Class action -->
+            <xs:element name="class_action" type="URLTypeDef" minOccurs="1" maxOccurs="1"></xs:element>
+            <!-- Costi contabilizzati -->
+            <xs:element name="costi_contabilizzati" type="URLTypeDef" minOccurs="1" maxOccurs="1"></xs:element>
+            <!-- Liste di attesa -->
+            <xs:element name="liste_di_attesa" type="URLTypeDef" minOccurs="1" maxOccurs="1"></xs:element>
+            <!-- Servizi in rete -->
+            <xs:element name="servizi_in_rete" type="URLTypeDef" minOccurs="1" maxOccurs="1"></xs:element>
+            <!-- Pagamenti -->
+            <xs:element name="pagamenti" type="URLTypeDef" minOccurs="1" maxOccurs="1"></xs:element>
+            <!-- Dati sui pagamenti -->
+            <xs:element name="dati_sui_pagamenti" type="URLTypeDef" minOccurs="1" maxOccurs="1"></xs:element>
+            <!-- Indicatore di tempestivita' dei pagamenti -->
+            <xs:element name="tempestivita_dei_pagamenti" type="URLTypeDef" minOccurs="1" maxOccurs="1"></xs:element>
+            <!-- Pagamenti informatici -->
+            <xs:element name="pagamenti_informatici" type="URLTypeDef" minOccurs="1" maxOccurs="1"></xs:element>
+            <!-- Opere pubbliche -->
+            <xs:element name="opere_pubbliche" type="URLTypeDef" minOccurs="1" maxOccurs="1"></xs:element>
+            <!-- Nuclei di valutazione e verifica degli investimenti pubblici -->
+            <xs:element name="nuclei_di_valutazione" type="URLTypeDef" minOccurs="1" maxOccurs="1"></xs:element>
+            <!-- Atti di programmazione delle opere pubbliche -->
+            <xs:element name="atti_programmazione_opere_pubbliche" type="URLTypeDef" minOccurs="1" maxOccurs="1"></xs:element>
+            <!-- Tempi costi e indicatori di realizzazione delle opere pubbliche -->
+            <xs:element name="tempi_costi_opere_pubbliche" type="URLTypeDef" minOccurs="1" maxOccurs="1"></xs:element>
+            <!-- Pianificazione e governo del territorio -->
+            <xs:element name="pianificazione_governo_territorio" type="URLTypeDef" minOccurs="1" maxOccurs="1"></xs:element>
+            <!-- Informazioni ambientali -->
+            <xs:element name="informazioni_ambientali" type="URLTypeDef" minOccurs="1" maxOccurs="1"></xs:element>
+            <!-- Strutture sanitarie accreditate -->
+            <xs:element name="strutture_sanitarie_accreditate" type="URLTypeDef" minOccurs="1" maxOccurs="1"></xs:element>
+            <!-- Interventi straordinari e di emergenza -->
+            <xs:element name="interventi_straordinari" type="URLTypeDef" minOccurs="1" maxOccurs="1"></xs:element>
+            <!-- Altri contenuti -->
+            <xs:element name="altri_contenuti" type="URLTypeDef" minOccurs="1" maxOccurs="1"></xs:element>
+            <!-- Prevenzione della Corruzione -->
+            <xs:element name="prevenzione_della_corruzione" type="URLTypeDef" minOccurs="1" maxOccurs="1"></xs:element>
+            <!-- Accessibilita' e Catalogo dei dati, metadati e banche dati -->
+            <xs:element name="accessibilita_e_catalogo_dati" type="URLTypeDef" minOccurs="1" maxOccurs="1"></xs:element>
+            <!-- Accesso civico -->
+            <xs:element name="accesso_civico" type="URLTypeDef" minOccurs="1" maxOccurs="1"></xs:element>
+            <!-- Dati ulteriori -->
+            <xs:element name="dati_ulteriori" type="URLTypeDef" minOccurs="1" maxOccurs="1"></xs:element>
+        </xs:sequence>
+    </xs:complexType>
+    <xs:complexType name="SitemapSubC2TypeDef">
+        <xs:sequence>
+            <!-- Societa' Trasparente -->
+            <xs:element name="societa_trasparente" type="URLTypeDef" minOccurs="1" maxOccurs="1"></xs:element>
+            <!-- Disposizioni Generali -->
+            <xs:element name="disposizioni_generali" type="URLTypeDef" minOccurs="1" maxOccurs="1"></xs:element>
+            <!-- Atti generali -->
+            <xs:element name="atti_generali" type="URLTypeDef" minOccurs="1" maxOccurs="1"></xs:element>
+            <!-- Piano triennale per la prevenzione della corruzione e della trasparenza/MOG 231 -->
+            <xs:element name="piano_triennale_prevenzione_corruzione_e_trasparenza" type="URLTypeDef" minOccurs="1" maxOccurs="1"></xs:element>
+            <!-- Organizzazione -->
+            <xs:element name="organizzazione" type="URLTypeDef" minOccurs="1" maxOccurs="1"></xs:element>
+            <!-- Titolari di incarichi politici, di amministrazione, di direzione o di governo -->
+            <xs:element name="titolari_incarichi_politici" type="URLTypeDef" minOccurs="1" maxOccurs="1"></xs:element>
+            <!-- Telefono e posta elettronica -->
+            <xs:element name="telefono_e_posta_elettronica" type="URLTypeDef" minOccurs="1" maxOccurs="1"></xs:element>
+            <!-- Sanzioni per mancata comunicazione dei dati org -->
+            <xs:element name="sanzioni_mancata_comunicazione_dati_org" type="URLTypeDef" minOccurs="1" maxOccurs="1"></xs:element>
+            <!-- Articolazione degli uffici -->
+            <xs:element name="articolazione_uffici" type="URLTypeDef" minOccurs="1" maxOccurs="1"></xs:element>
+            <!-- Consulenti e collaboratori -->
+            <xs:element name="consulenti_collaboratori" type="URLTypeDef" minOccurs="1" maxOccurs="1"></xs:element>
+            <!-- Titolari di incarichi di collaborazione e consulenza -->
+            <xs:element name="titolari_incarichi_collaborazione_consulenza" type="URLTypeDef" minOccurs="1" maxOccurs="1"></xs:element>
+            <!-- Personale -->
+            <xs:element name="personale" type="URLTypeDef" minOccurs="1" maxOccurs="1"></xs:element>
+            <!-- Titolari di incarichi dirigenziali amministrativi di vertice -->
+            <xs:element name="titolari_incarichi_dirigenziali" type="URLTypeDef" minOccurs="1" maxOccurs="1"></xs:element>
+            <!-- Titolari di incarichi dirigenziali (dirigenti non generali) -->
+            <xs:element name="titolari_incarichi_dirigenziali_non_generali" type="URLTypeDef" minOccurs="1" maxOccurs="1"></xs:element>
+            <!-- Dirigenti cessati -->
+            <xs:element name="dirigenti_cessati" type="URLTypeDef" minOccurs="1" maxOccurs="1"></xs:element>
+            <!-- Dotazione organica -->
+            <xs:element name="dotazione_organica" type="URLTypeDef" minOccurs="1" maxOccurs="1"></xs:element>
+            <!-- Tassi di assenza -->
+            <xs:element name="tassi_di_assenza" type="URLTypeDef" minOccurs="1" maxOccurs="1"></xs:element>
+            <!-- Incarichi conferiti e autorizzati ai dipendenti -->
+            <xs:element name="incarichi_conferiti_e_autorizzati_ai_dipendenti" type="URLTypeDef" minOccurs="1" maxOccurs="1"></xs:element>
+            <!-- Contrattazione collettiva -->
+            <xs:element name="contrattazione_collettiva" type="URLTypeDef" minOccurs="1" maxOccurs="1"></xs:element>
+            <!-- Contrattazione integrativa -->
+            <xs:element name="contrattazione_integrativa" type="URLTypeDef" minOccurs="1" maxOccurs="1"></xs:element>
+            <!-- Selezione del personale -->
+            <xs:element name="selezione_del_personale" type="URLTypeDef" minOccurs="1" maxOccurs="1"></xs:element>
+            <!-- Reclutamento del personale -->
+            <xs:element name="reclutamento_del_personale" type="URLTypeDef" minOccurs="1" maxOccurs="1"></xs:element>
+            <!-- Performance -->
+            <xs:element name="performance" type="URLTypeDef" minOccurs="1" maxOccurs="1"></xs:element>
+            <!-- Ammontare complessivo dei premi -->
+            <xs:element name="ammontare_complessivo_dei_premi" type="URLTypeDef" minOccurs="1" maxOccurs="1"></xs:element>
+            <!-- Enti controllati -->
+            <xs:element name="enti_controllati" type="URLTypeDef" minOccurs="1" maxOccurs="1"></xs:element>
+            <!-- Societa' partecipate -->
+            <xs:element name="societa_partecipate" type="URLTypeDef" minOccurs="1" maxOccurs="1"></xs:element>
+            <!-- Enti di diritto privato controllati -->
+            <xs:element name="enti_diritto_privato_controllati" type="URLTypeDef" minOccurs="1" maxOccurs="1"></xs:element>
+            <!-- Rappresentazione grafica -->
+            <xs:element name="rappresentazione_grafica" type="URLTypeDef" minOccurs="1" maxOccurs="1"></xs:element>
+            <!-- Attivita' e procedimenti -->
+            <xs:element name="attivita_e_procedimenti" type="URLTypeDef" minOccurs="1" maxOccurs="1"></xs:element>
+            <!-- Tipologie di procedimento -->
+            <xs:element name="tipologie_di_procedimento" type="URLTypeDef" minOccurs="1" maxOccurs="1"></xs:element>
+            <!-- Bandi di gara e contratti -->
+            <xs:element name="bandi_gara_e_contratti" type="URLTypeDef" minOccurs="1" maxOccurs="1"></xs:element>
+            <!-- Sovvenzioni, contributi, sussidi, vantaggi economici -->
+            <xs:element name="sovvenzioni" type="URLTypeDef" minOccurs="1" maxOccurs="1"></xs:element>
+            <!-- Criteri e modalita' -->
+            <xs:element name="criteri_e_modalita" type="URLTypeDef" minOccurs="1" maxOccurs="1"></xs:element>
+            <!-- Atti di concessione -->
+            <xs:element name="atti_di_concessione" type="URLTypeDef" minOccurs="1" maxOccurs="1"></xs:element>
+            <!-- Bilanci -->
+            <xs:element name="bilanci" type="URLTypeDef" minOccurs="1" maxOccurs="1"></xs:element>
+            <!-- Bilancio -->
+            <xs:element name="bilancio" type="URLTypeDef" minOccurs="1" maxOccurs="1"></xs:element>
+            <!-- Provvedimenti -->
+            <xs:element name="provvedimenti" type="URLTypeDef" minOccurs="1" maxOccurs="1"></xs:element>
+            <!-- Beni immobili e gestione patrimonio -->
+            <xs:element name="beni_immobili" type="URLTypeDef" minOccurs="1" maxOccurs="1"></xs:element>
+            <!-- Patrimonio immobiliare -->
+            <xs:element name="patrimonio_immobiliare" type="URLTypeDef" minOccurs="1" maxOccurs="1"></xs:element>
+            <!-- Canoni di locazione o affitto -->
+            <xs:element name="canoni_locazione_o_affitto" type="URLTypeDef" minOccurs="1" maxOccurs="1"></xs:element>
+            <!-- Controlli e rilievi sull'amministrazione -->
+            <xs:element name="controlli_e_rilievi" type="URLTypeDef" minOccurs="1" maxOccurs="1"></xs:element>
+            <!-- Organo di controllo che svolge le funzioni di OIV -->
+            <xs:element name="organo_controllo_oiv" type="URLTypeDef" minOccurs="1" maxOccurs="1"></xs:element>
+            <!-- Organi di revisione amministrativa e contabile -->
+            <xs:element name="organi_revisione_amministrativa_e_contabile" type="URLTypeDef" minOccurs="1" maxOccurs="1"></xs:element>
+            <!-- Corte dei conti -->
+            <xs:element name="corte_dei_conti" type="URLTypeDef" minOccurs="1" maxOccurs="1"></xs:element>
+            <!-- Servizi erogati -->
+            <xs:element name="servizi_erogati" type="URLTypeDef" minOccurs="1" maxOccurs="1"></xs:element>
+            <!-- Carta dei servizi e standard di qualita' -->
+            <xs:element name="servizi_e_standard_di_qualita" type="URLTypeDef" minOccurs="1" maxOccurs="1"></xs:element>
+            <!-- Class action -->
+            <xs:element name="class_action" type="URLTypeDef" minOccurs="1" maxOccurs="1"></xs:element>
+            <!-- Costi contabilizzati -->
+            <xs:element name="costi_contabilizzati" type="URLTypeDef" minOccurs="1" maxOccurs="1"></xs:element>
+            <!-- Liste di attesa -->
+            <xs:element name="liste_di_attesa" type="URLTypeDef" minOccurs="1" maxOccurs="1"></xs:element>
+            <!-- Servizi in rete -->
+            <xs:element name="servizi_in_rete" type="URLTypeDef" minOccurs="1" maxOccurs="1"></xs:element>
+            <!-- Pagamenti -->
+            <xs:element name="pagamenti" type="URLTypeDef" minOccurs="1" maxOccurs="1"></xs:element>
+            <!-- Dati sui pagamenti -->
+            <xs:element name="dati_sui_pagamenti" type="URLTypeDef" minOccurs="1" maxOccurs="1"></xs:element>
+            <!-- Indicatore di tempestivita' dei pagamenti -->
+            <xs:element name="tempestivita_dei_pagamenti" type="URLTypeDef" minOccurs="1" maxOccurs="1"></xs:element>
+            <!-- IBAN e pagamenti informatici -->
+            <xs:element name="IBAN_e_pagamenti_informatici" type="URLTypeDef" minOccurs="1" maxOccurs="1"></xs:element>
+            <!-- Opere pubbliche -->
+            <xs:element name="opere_pubbliche" type="URLTypeDef" minOccurs="1" maxOccurs="1"></xs:element>
+            <!-- Atti di programmazione delle opere pubbliche -->
+            <xs:element name="atti_programmazione_opere_pubbliche" type="URLTypeDef" minOccurs="1" maxOccurs="1"></xs:element>
+            <!-- Tempi costi e indicatori di realizzazione delle opere pubbliche -->
+            <xs:element name="tempi_costi_opere_pubbliche" type="URLTypeDef" minOccurs="1" maxOccurs="1"></xs:element>
+            <!-- Informazioni ambientali -->
+            <xs:element name="informazioni_ambientali" type="URLTypeDef" minOccurs="1" maxOccurs="1"></xs:element>
+            <!-- Altri contenuti -->
+            <xs:element name="altri_contenuti" type="URLTypeDef" minOccurs="1" maxOccurs="1"></xs:element>
+            <!-- Prevenzione della Corruzione -->
+            <xs:element name="prevenzione_della_corruzione" type="URLTypeDef" minOccurs="1" maxOccurs="1"></xs:element>
+            <!-- Accessibilita' e Catalogo dei dati, metadati e banche dati -->
+            <xs:element name="accessibilita_e_catalogo_dati" type="URLTypeDef" minOccurs="1" maxOccurs="1"></xs:element>
+            <!-- Accesso civico -->
+            <xs:element name="accesso_civico" type="URLTypeDef" minOccurs="1" maxOccurs="1"></xs:element>
+            <!-- Dati ulteriori -->
+            <xs:element name="dati_ulteriori" type="URLTypeDef" minOccurs="1" maxOccurs="1"></xs:element>
+        </xs:sequence>
+    </xs:complexType>
+    <xs:complexType name="SitemapSubC3TypeDef">
+        <xs:sequence>
+            <!-- Amministrazione Trasparente -->
+            <xs:element name="amministrazione_trasparente" type="URLTypeDef" minOccurs="1" maxOccurs="1"></xs:element>
+            <!-- Attivita' e procedimenti -->
+            <xs:element name="attivita_e_procedimenti" type="URLTypeDef" minOccurs="1" maxOccurs="1"></xs:element>
+            <!-- Tipologie di procedimento -->
+            <xs:element name="tipologie_di_procedimento" type="URLTypeDef" minOccurs="1" maxOccurs="1"></xs:element>
+            <!-- Bandi di gara e contratti -->
+            <xs:element name="bandi_gara_e_contratti" type="URLTypeDef" minOccurs="1" maxOccurs="1"></xs:element>
+            <!-- Sovvenzioni, contributi, sussidi, vantaggi economici -->
+            <xs:element name="sovvenzioni" type="URLTypeDef" minOccurs="1" maxOccurs="1"></xs:element>
+            <!-- Criteri e modalita' -->
+            <xs:element name="criteri_e_modalita" type="URLTypeDef" minOccurs="1" maxOccurs="1"></xs:element>
+            <!-- Atti di concessione -->
+            <xs:element name="atti_di_concessione" type="URLTypeDef" minOccurs="1" maxOccurs="1"></xs:element>
+            <!-- Bilanci -->
+            <xs:element name="bilanci" type="URLTypeDef" minOccurs="1" maxOccurs="1"></xs:element>
+            <!-- Servizi erogati -->
+            <xs:element name="servizi_erogati" type="URLTypeDef" minOccurs="1" maxOccurs="1"></xs:element>
+            <!-- Carta dei servizi e standard di qualita' -->
+            <xs:element name="servizi_e_standard_di_qualita" type="URLTypeDef" minOccurs="1" maxOccurs="1"></xs:element>
+            <!-- Class action -->
+            <xs:element name="class_action" type="URLTypeDef" minOccurs="1" maxOccurs="1"></xs:element>
+            <!-- Costi contabilizzati -->
+            <xs:element name="costi_contabilizzati" type="URLTypeDef" minOccurs="1" maxOccurs="1"></xs:element>
+            <!-- Pagamenti -->
+            <xs:element name="pagamenti" type="URLTypeDef" minOccurs="1" maxOccurs="1"></xs:element>
+            <!-- IBAN e pagamenti informatici -->
+            <xs:element name="IBAN_e_pagamenti_informatici" type="URLTypeDef" minOccurs="1" maxOccurs="1"></xs:element>
+            <!-- Opere pubbliche -->
+            <xs:element name="opere_pubbliche" type="URLTypeDef" minOccurs="1" maxOccurs="1"></xs:element>
+            <!-- Atti di programmazione delle opere pubbliche -->
+            <xs:element name="atti_programmazione_opere_pubbliche" type="URLTypeDef" minOccurs="1" maxOccurs="1"></xs:element>
+            <!-- Tempi costi e indicatori di realizzazione delle opere pubbliche -->
+            <xs:element name="tempi_costi_opere_pubbliche" type="URLTypeDef" minOccurs="1" maxOccurs="1"></xs:element>
+            <!-- Informazioni ambientali -->
+            <xs:element name="informazioni_ambientali" type="URLTypeDef" minOccurs="1" maxOccurs="1"></xs:element>
+            <!-- Altri contenuti -->
+            <xs:element name="altri_contenuti" type="URLTypeDef" minOccurs="1" maxOccurs="1"></xs:element>
+            <!-- Accesso civico -->
+            <xs:element name="accesso_civico" type="URLTypeDef" minOccurs="1" maxOccurs="1"></xs:element>
+            <!-- Dati ulteriori -->
+            <xs:element name="dati_ulteriori" type="URLTypeDef" minOccurs="1" maxOccurs="1"></xs:element>
+        </xs:sequence>
+    </xs:complexType>
+    <xs:complexType name="SitemapSubC4TypeDef">
+        <xs:sequence>
+            <!-- Amministrazione Trasparente -->
+            <xs:element name="amministrazione_trasparente" type="URLTypeDef" minOccurs="1" maxOccurs="1"></xs:element>
+            <!-- Disposizioni Generali -->
+            <xs:element name="disposizioni_generali" type="URLTypeDef" minOccurs="1" maxOccurs="1"></xs:element>
+            <!-- Piano triennale per la prevenzione della corruzione e della trasparenza -->
+            <xs:element name="piano_triennale_prevenzione_corruzione_e_trasparenza" type="URLTypeDef" minOccurs="1" maxOccurs="1"></xs:element>
+            <!-- Atti generali -->
+            <xs:element name="atti_generali" type="URLTypeDef" minOccurs="1" maxOccurs="1"></xs:element>
+            <!-- Oneri informativi per cittadini e imprese -->
+            <xs:element name="oneri_informativi" type="URLTypeDef" minOccurs="1" maxOccurs="1"></xs:element>
+            <!-- Organizzazione -->
+            <xs:element name="organizzazione" type="URLTypeDef" minOccurs="1" maxOccurs="1"></xs:element>
+            <!-- Articolazione degli uffici -->
+            <xs:element name="articolazione_uffici" type="URLTypeDef" minOccurs="1" maxOccurs="1"></xs:element>
+            <!-- Titolari di incarichi politici -->
+            <xs:element name="titolari_incarichi_politici" type="URLTypeDef" minOccurs="1" maxOccurs="1"></xs:element>
+            <!-- Titolari di incarichi di amministrazione, di direzione o di governo -->
+            <xs:element name="titolari_incarichi_amministrazione" type="URLTypeDef" minOccurs="1" maxOccurs="1"></xs:element>
+            <!-- Titolari di incarichi di amministrazione, di direzione o di governo cessati dall'incarico -->
+            <xs:element name="titolari_incarichi_amministrazione_cessati" type="URLTypeDef" minOccurs="1" maxOccurs="1"></xs:element>
+            <!-- Sanzioni per mancata comunicazione dei dati org -->
+            <xs:element name="sanzioni_mancata_comunicazione_dati_org" type="URLTypeDef" minOccurs="1" maxOccurs="1"></xs:element>
+            <!-- Rendiconti gruppi consiliari regionali o provinciali -->
+            <xs:element name="gruppi_consiliari" type="URLTypeDef" minOccurs="1" maxOccurs="1"></xs:element>
+            <!-- Consulenti e collaboratori -->
+            <xs:element name="consulenti_collaboratori" type="URLTypeDef" minOccurs="1" maxOccurs="1"></xs:element>
+            <!-- Titolari di incarichi di collaborazione e consulenza -->
+            <xs:element name="titolari_incarichi_collaborazione_consulenza" type="URLTypeDef" minOccurs="1" maxOccurs="1"></xs:element>
+            <!-- Personale -->
+            <xs:element name="personale" type="URLTypeDef" minOccurs="1" maxOccurs="1"></xs:element>
+            <!-- Incarichi amministrativi di vertice -->
+            <xs:element name="incarichi_amministrativi_di_vertice" type="URLTypeDef" minOccurs="1" maxOccurs="1"></xs:element>
+            <!-- Titolari di incarichi dirigenziali -->
+            <xs:element name="titolari_incarichi_dirigenziali" type="URLTypeDef" minOccurs="1" maxOccurs="1"></xs:element>
+            <!-- Titolari di incarichi dirigenziali cessati dall'incarico -->
+            <xs:element name="titolari_incarichi_dirigenziali_cessati" type="URLTypeDef" minOccurs="1" maxOccurs="1"></xs:element>
+            <!-- Sanzioni per mancata comunicazione dei dati pers -->
+            <xs:element name="sanzioni_mancata_comunicazione_dati_pers" type="URLTypeDef" minOccurs="1" maxOccurs="1"></xs:element>
+            <!-- Posizioni organizzative non destinatarie di incarichi dirigenziali -->
+            <xs:element name="posizioni_organizzative_non_dirigenziali" type="URLTypeDef" minOccurs="1" maxOccurs="1"></xs:element>
+            <!-- Dotazione organica -->
+            <xs:element name="dotazione_organica" type="URLTypeDef" minOccurs="1" maxOccurs="1"></xs:element>
+            <!-- Personale non a tempo indeterminato -->
+            <xs:element name="personale_non_indeterminato" type="URLTypeDef" minOccurs="1" maxOccurs="1"></xs:element>
+            <!-- Tassi di assenza -->
+            <xs:element name="tassi_di_assenza" type="URLTypeDef" minOccurs="1" maxOccurs="1"></xs:element>
+            <!-- Incarichi conferiti e autorizzati ai dipendenti -->
+            <xs:element name="incarichi_conferiti_e_autorizzati_ai_dipendenti" type="URLTypeDef" minOccurs="1" maxOccurs="1"></xs:element>
+            <!-- Contrattazione collettiva -->
+            <xs:element name="contrattazione_collettiva" type="URLTypeDef" minOccurs="1" maxOccurs="1"></xs:element>
+            <!-- Contrattazione integrativa -->
+            <xs:element name="contrattazione_integrativa" type="URLTypeDef" minOccurs="1" maxOccurs="1"></xs:element>
+            <!-- OIV -->
+            <xs:element name="oiv" type="URLTypeDef" minOccurs="1" maxOccurs="1"></xs:element>
+            <!-- Bandi di concorso -->
+            <xs:element name="bandi_di_concorso" type="URLTypeDef" minOccurs="1" maxOccurs="1"></xs:element>
+            <!-- Bandi di concorso livello 2 -->
+            <xs:element name="bandi_di_concorso_l2" type="URLTypeDef" minOccurs="1" maxOccurs="1"></xs:element>
+            <!-- Performance -->
+            <xs:element name="performance" type="URLTypeDef" minOccurs="1" maxOccurs="1"></xs:element>
+            <!-- Performance livello 2 -->
+            <xs:element name="performance_l2" type="URLTypeDef" minOccurs="1" maxOccurs="1"></xs:element>
+            <!-- Enti controllati -->
+            <xs:element name="enti_controllati" type="URLTypeDef" minOccurs="1" maxOccurs="1"></xs:element>
+            <!-- Enti pubblici vigilati -->
+            <xs:element name="enti_pubblici_vigilati" type="URLTypeDef" minOccurs="1" maxOccurs="1"></xs:element>
+            <!-- Societa' partecipate -->
+            <xs:element name="societa_partecipate" type="URLTypeDef" minOccurs="1" maxOccurs="1"></xs:element>
+            <!-- Enti di diritto privato controllati -->
+            <xs:element name="enti_diritto_privato_controllati" type="URLTypeDef" minOccurs="1" maxOccurs="1"></xs:element>
+            <!-- Rappresentazione grafica -->
+            <xs:element name="rappresentazione_grafica" type="URLTypeDef" minOccurs="1" maxOccurs="1"></xs:element>
+            <!-- Attivita' e procedimenti -->
+            <xs:element name="attivita_e_procedimenti" type="URLTypeDef" minOccurs="1" maxOccurs="1"></xs:element>
+            <!-- Tipologie di procedimento -->
+            <xs:element name="tipologie_di_procedimento" type="URLTypeDef" minOccurs="1" maxOccurs="1"></xs:element>
+            <!-- Dichiarazioni sostitutive e acquisizione di ufficio dei dati -->
+            <xs:element name="dichiarazioni_sostitutive" type="URLTypeDef" minOccurs="1" maxOccurs="1"></xs:element>
+            <!-- Provvedimenti -->
+            <xs:element name="provvedimenti" type="URLTypeDef" minOccurs="1" maxOccurs="1"></xs:element>
+            <!-- Provvedimenti organi di indirizzo -->
+            <xs:element name="provvedimenti_organi_indirizzo" type="URLTypeDef" minOccurs="1" maxOccurs="1"></xs:element>
+            <!-- Provvedimenti dirigenti amministrativi -->
+            <xs:element name="provvedimenti_dirigenti_amministrativi" type="URLTypeDef" minOccurs="1" maxOccurs="1"></xs:element>
+            <!-- Controlli sulle attività economiche -->
+            <xs:element name="controlli_attivita_economiche" type="URLTypeDef" minOccurs="1" maxOccurs="1"></xs:element>
+            <!-- Controlli sull'attività amministrativa -->
+            <xs:element name="controlli_attivita_amministrative" type="URLTypeDef" minOccurs="1" maxOccurs="1"></xs:element>
+            <!-- Bandi di gara e contratti -->
+            <xs:element name="bandi_gara_e_contratti" type="URLTypeDef" minOccurs="1" maxOccurs="1"></xs:element>
+            <!-- Sovvenzioni, contributi, sussidi, vantaggi economici -->
+            <xs:element name="sovvenzioni" type="URLTypeDef" minOccurs="1" maxOccurs="1"></xs:element>
+            <!-- Criteri e modalita' -->
+            <xs:element name="criteri_e_modalita" type="URLTypeDef" minOccurs="1" maxOccurs="1"></xs:element>
+            <!-- Atti di concessione -->
+            <xs:element name="atti_di_concessione" type="URLTypeDef" minOccurs="1" maxOccurs="1"></xs:element>
+            <!-- Bilanci -->
+            <xs:element name="bilanci" type="URLTypeDef" minOccurs="1" maxOccurs="1"></xs:element>
+            <!-- Bilancio preventivo e consuntivo -->
+            <xs:element name="bilancio_preventivo_e_consuntivo" type="URLTypeDef" minOccurs="1" maxOccurs="1"></xs:element>
+            <!-- Piano degli indicatori e dei risultati attesi di bilancio -->
+            <xs:element name="piano_indicatori_e_bilancio" type="URLTypeDef" minOccurs="1" maxOccurs="1"></xs:element>
+            <!-- Beni immobili e gestione patrimonio -->
+            <xs:element name="beni_immobili" type="URLTypeDef" minOccurs="1" maxOccurs="1"></xs:element>
+            <!-- Patrimonio immobiliare -->
+            <xs:element name="patrimonio_immobiliare" type="URLTypeDef" minOccurs="1" maxOccurs="1"></xs:element>
+            <!-- Canoni di locazione o affitto -->
+            <xs:element name="canoni_locazione_o_affitto" type="URLTypeDef" minOccurs="1" maxOccurs="1"></xs:element>
+            <!-- Controlli e rilievi sull'amministrazione -->
+            <xs:element name="controlli_e_rilievi" type="URLTypeDef" minOccurs="1" maxOccurs="1"></xs:element>
+            <!-- Organi di controllo o altri con funzioni analoghe comunque denominati -->
+            <xs:element name="organi_controllo" type="URLTypeDef" minOccurs="1" maxOccurs="1"></xs:element>
+            <!-- Organi di revisione amministrativa e contabile -->
+            <xs:element name="organi_revisione_amministrativa_e_contabile" type="URLTypeDef" minOccurs="1" maxOccurs="1"></xs:element>
+            <!-- Corte dei conti -->
+            <xs:element name="corte_dei_conti" type="URLTypeDef" minOccurs="1" maxOccurs="1"></xs:element>
+            <!-- Servizi erogati -->
+            <xs:element name="servizi_erogati" type="URLTypeDef" minOccurs="1" maxOccurs="1"></xs:element>
+            <!-- Servizi resi ad utenti esterni ove ve ne siano e non agli associati -->
+            <xs:element name="servizi_utenti_esterni" type="URLTypeDef" minOccurs="1" maxOccurs="1"></xs:element>
+            <!-- Pagamenti dell'amministrazione -->
+            <xs:element name="pagamenti_amministrazione" type="URLTypeDef" minOccurs="1" maxOccurs="1"></xs:element>
+            <!-- Dati sui pagamenti -->
+            <xs:element name="dati_sui_pagamenti" type="URLTypeDef" minOccurs="1" maxOccurs="1"></xs:element>
+            <!-- Dati sui pagamenti del servizio sanitario nazionale -->
+            <xs:element name="dati_sui_pagamenti_servizio_sanitario" type="URLTypeDef" minOccurs="1" maxOccurs="1"></xs:element>
+            <!-- Indicatore di tempestivita' dei pagamenti -->
+            <xs:element name="tempestivita_dei_pagamenti" type="URLTypeDef" minOccurs="1" maxOccurs="1"></xs:element>
+            <!-- Pagamenti informatici -->
+            <xs:element name="pagamenti_informatici" type="URLTypeDef" minOccurs="1" maxOccurs="1"></xs:element>
+            <!-- Opere pubbliche -->
+            <xs:element name="opere_pubbliche" type="URLTypeDef" minOccurs="1" maxOccurs="1"></xs:element>
+            <!-- Nuclei di valutazione e verifica degli investimenti pubblici -->
+            <xs:element name="nuclei_di_valutazione" type="URLTypeDef" minOccurs="1" maxOccurs="1"></xs:element>
+            <!-- Atti di programmazione delle opere pubbliche -->
+            <xs:element name="atti_programmazione_opere_pubbliche" type="URLTypeDef" minOccurs="1" maxOccurs="1"></xs:element>
+            <!-- Tempi costi e indicatori di realizzazione delle opere pubbliche -->
+            <xs:element name="tempi_costi_opere_pubbliche" type="URLTypeDef" minOccurs="1" maxOccurs="1"></xs:element>
+            <!-- Pianificazione e governo del territorio -->
+            <xs:element name="pianificazione_governo_territorio" type="URLTypeDef" minOccurs="1" maxOccurs="1"></xs:element>
+            <!-- Informazioni ambientali -->
+            <xs:element name="informazioni_ambientali" type="URLTypeDef" minOccurs="1" maxOccurs="1"></xs:element>
+            <!-- Strutture sanitarie accreditate -->
+            <xs:element name="strutture_sanitarie_accreditate" type="URLTypeDef" minOccurs="1" maxOccurs="1"></xs:element>
+            <!-- Interventi straordinari e di emergenza -->
+            <xs:element name="interventi_straordinari" type="URLTypeDef" minOccurs="1" maxOccurs="1"></xs:element>
+            <!-- Altri contenuti -->
+            <xs:element name="altri_contenuti" type="URLTypeDef" minOccurs="1" maxOccurs="1"></xs:element>
+            <!-- Prevenzione della Corruzione -->
+            <xs:element name="prevenzione_della_corruzione" type="URLTypeDef" minOccurs="1" maxOccurs="1"></xs:element>
+            <!-- Accesso civico -->
+            <xs:element name="accesso_civico" type="URLTypeDef" minOccurs="1" maxOccurs="1"></xs:element>
+            <!-- Accessibilita' e Catalogo dei dati, metadati e banche dati -->
+            <xs:element name="accessibilita_e_catalogo_dati" type="URLTypeDef" minOccurs="1" maxOccurs="1"></xs:element>
+            <!-- Dati ulteriori -->
+            <xs:element name="dati_ulteriori" type="URLTypeDef" minOccurs="1" maxOccurs="1"></xs:element>
+        </xs:sequence>
+    </xs:complexType>
+
+    <xs:element name="at_map">
+        <xs:complexType>
+            <xs:sequence>
+                <xs:element name="data_ultima_modifica"  type="DateTypeDef" minOccurs="1" maxOccurs="1"></xs:element>
+                <xs:choice>
+                    <xs:element name="amm_pubbliche" type="SitemapSubC1TypeDef" />
+                    <xs:element name="enti_societa_c2" type="SitemapSubC2TypeDef" />
+                    <xs:element name="enti_societa_c3" type="SitemapSubC3TypeDef" />
+                    <xs:element name="ordini_collegi" type="SitemapSubC4TypeDef" />
+                </xs:choice>
+            </xs:sequence>
+        </xs:complexType>
+    </xs:element>
+</xs:schema>

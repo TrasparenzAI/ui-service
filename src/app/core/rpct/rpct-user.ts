@@ -18,6 +18,12 @@ export function rpctIpas(userData: any): string[] {
   return [...new Set(codes)];
 }
 
+/** True se l'utente può vedere l'AT map di tutte le PA (stessi ruoli della pagina AT map in /admin). */
+export function canReadAllAtMaps(userData: any): boolean {
+  const roles: unknown = userData?.realm_access?.roles;
+  return Array.isArray(roles) && (roles.includes(RoleEnum.ADMIN) || roles.includes(RoleEnum.SUPERUSER));
+}
+
 /** True se l'utente ha il ruolo RPCT e nessuno dei ruoli con accesso generale. */
 export function isOnlyRpct(userData: any): boolean {
   const roles: string[] = userData?.realm_access?.roles || [];

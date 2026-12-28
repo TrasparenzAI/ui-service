@@ -1,29 +1,30 @@
 import { Injectable } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
-import { forkJoin, Observable, of, throwError } from 'rxjs';
-import { catchError, map, shareReplay, switchMap, tap } from 'rxjs/operators';
+import { forkJoin, from, Observable, of, throwError } from 'rxjs';
+import { catchError, map, mergeMap, shareReplay, switchMap, tap } from 'rxjs/operators';
 import { environment } from '../../../environments/environment';
 import { ConductorService } from '../conductor/conductor.service';
 import { Workflow } from '../conductor/workflow.model';
 import { CodiceCategoria } from '../../common/model/codice-categoria.enum';
 import { RpctAtMap } from '../rpct/rpct-atmap.service';
-import { parseAtMapContent, RpctParsedAtMap } from '../rpct/rpct-atmap-parser';
-import { countMapped } from './atmap-schema';
+import { AtmapSchemaInfo } from './atmap-schema-detector';
+import { AtmapSchemaService } from './atmap-schema.service';
 
-/** Spec 016: i quattro stati dell'AT map di un'amministrazione. */
-export type AtmapStato = 'PRESENTE' | 'SCHEMA_NON_VALIDO' | 'NON_PRESENTE' | 'NON_VERIFICATA';
+/** Spec 021: file AT map letti in parallelo durante l'analisi degli schemi. */
+const ANALYSIS_CONCURRENCY = 6;
 
-/** Spec 016: etichette e simboli dei quattro stati (§2 del documento). */
+/** Spec 016: gli stati dell'AT map di un'amministrazione. */
+export type AtmapStato = 'PRESENTE' | 'NON_PRESENTE' | 'NON_VERIFICATA';
+
+/** Spec 016: etichette e simboli degli stati (§2 del documento). */
 export const ATMAP_STATO_LABEL: Record<AtmapStato, string> = {
   PRESENTE: 'Presente',
-  SCHEMA_NON_VALIDO: 'Schema non valido',
   NON_PRESENTE: 'Non presente',
   NON_VERIFICATA: 'Non verificabile'
 };
 
 export const ATMAP_STATO_ICON: Record<AtmapStato, string> = {
   PRESENTE: '✓',
-  SCHEMA_NON_VALIDO: '!',
   NON_PRESENTE: '!',
   NON_VERIFICATA: '–'
 };
@@ -42,6 +43,10 @@ export interface AtmapMonitorRow {
   tramite: string | null;
   ultimoControllo: string | null;
   errorMessage: string | null;
+  /** Spec 021 (FR-005): codice IPA non più presente nell'elenco delle amministrazioni. */
+  fuoriElenco: boolean;
+  /** Spec 021: schema adottato; undefined = in corso, null = senza AT map o file non disponibile. */
+  schema?: AtmapSchemaInfo | null;
   /** Testo normalizzato per la ricerca (nome + codice, minuscolo, senza accenti). */
   search: string;
 }
@@ -58,7 +63,6 @@ interface AtmapRecord {
   id: number;
   codiceIpa: string;
   found: boolean;
-  valid: boolean | null;
   discoveredBy: string | null;
   format: string | null;
   errorMessage: string | null;
@@ -82,10 +86,9 @@ interface Page<T> {
 /** Le API restituiscono al massimo 2.000 righe per pagina. */
 const PAGE_SIZE = 2000;
 
-export function atmapStato(record: { found: boolean; valid: boolean | null } | null | undefined): AtmapStato {
+export function atmapStato(record: { found: boolean } | null | undefined): AtmapStato {
   if (!record) return 'NON_VERIFICATA';
-  if (!record.found) return 'NON_PRESENTE';
-  return record.valid === false ? 'SCHEMA_NON_VALIDO' : 'PRESENTE';
+  return record.found ? 'PRESENTE' : 'NON_PRESENTE';
 }
 
 /** Spec 016: come è stata individuata l'AT map (robots.txt oppure il percorso standard). */
@@ -115,9 +118,13 @@ export function tipologiaLabel(codice: string | null | undefined): string {
 @Injectable()
 export class AtmapMonitorService {
 
-  private files = new Map<number, Observable<RpctParsedAtMap>>();
+  private files = new Map<number, Observable<RpctAtMap | null>>();
 
-  constructor(private httpClient: HttpClient, private conductorService: ConductorService) {}
+  constructor(
+    private httpClient: HttpClient,
+    private conductorService: ConductorService,
+    private schemaService: AtmapSchemaService
+  ) {}
 
   /** Carica tutto; onProgress(caricate, totali) per l'indicatore. */
   load(onProgress: (done: number, total: number) => void): Observable<AtmapMonitorData> {
@@ -167,7 +174,7 @@ export class AtmapMonitorService {
     );
   }
 
-  /** Unisce amministrazioni e record AT map per codice IPA; ordina come §6 (prima le difformità). */
+  /** Unisce amministrazioni e record AT map per codice IPA; ordina come §6 (prima chi non ha l'AT map). */
   private merge(records: AtmapRecord[], companies: CompanyLite[]): AtmapMonitorRow[] {
     const byIpa = new Map<string, AtmapRecord>();
     records.forEach(record => {
@@ -183,9 +190,9 @@ export class AtmapMonitorService {
     const known = new Set(unique.keys());
     // Record di amministrazioni non più presenti nell'elenco (es. cessate)
     byIpa.forEach((record, codiceIpa) => {
-      if (!known.has(codiceIpa)) rows.push(this.row({ codiceIpa, denominazioneEnte: '', codiceCategoria: null }, record));
+      if (!known.has(codiceIpa)) rows.push({ ...this.row({ codiceIpa, denominazioneEnte: '', codiceCategoria: null }, record), fuoriElenco: true });
     });
-    const priority: Record<AtmapStato, number> = { SCHEMA_NON_VALIDO: 0, NON_PRESENTE: 1, PRESENTE: 2, NON_VERIFICATA: 3 };
+    const priority: Record<AtmapStato, number> = { NON_PRESENTE: 0, PRESENTE: 1, NON_VERIFICATA: 2 };
     const collator = new Intl.Collator('it', { sensitivity: 'base' });
     return rows.sort((a, b) => priority[a.stato] - priority[b.stato] || collator.compare(a.nome || a.codiceIpa, b.nome || b.codiceIpa));
   }
@@ -203,17 +210,18 @@ export class AtmapMonitorService {
       tramite: record?.found ? tramiteLabel(record.discoveredBy, record.format, record.url) : null,
       ultimoControllo: record?.updatedAt || record?.createdAt || null,
       errorMessage: record?.errorMessage ?? null,
+      fuoriElenco: false,
+      schema: record?.found ? undefined : null,
       search: normalizeSearch(`${nome} ${company.codiceIpa}`)
     };
   }
 
-  /** Spec 016 (D-E): file AT map di un record, letto e analizzato una volta sola. */
-  fileOf(recordId: number): Observable<RpctParsedAtMap> {
+  /** Spec 016 (D-E): file AT map di un record, letto una volta sola. */
+  fileOf(recordId: number): Observable<RpctAtMap | null> {
     let file$ = this.files.get(recordId);
     if (!file$) {
       file$ = this.httpClient.get<RpctAtMap>(`${environment.resultApiUrl}/v1/atmaps/${recordId}`).pipe(
-        map(atMap => parseAtMapContent(atMap?.content, atMap?.format)),
-        catchError(() => of({ lastModified: null, entries: [], error: 'Impossibile leggere il file AT map.' } as RpctParsedAtMap)),
+        catchError(() => of(null)),
         shareReplay(1)
       );
       this.files.set(recordId, file$);
@@ -221,9 +229,30 @@ export class AtmapMonitorService {
     return file$;
   }
 
-  /** Spec 016: voci mappate / previste di un record (colonna "Sezioni mappate"). */
-  mappedOf(recordId: number): Observable<{ mappate: number; previste: number } | null> {
-    return this.fileOf(recordId).pipe(map(file => file.error ? null : countMapped(file.entries)));
+  /**
+   * Spec 021 (FR-013): schema adottato da tutte le AT map trovate (≈460 file da 5–15 KB).
+   * Emette una riga alla volta, appena analizzata; onProgress(analizzate, totali).
+   */
+  analyzeAll(rows: AtmapMonitorRow[], onProgress: (done: number, total: number) => void): Observable<AtmapMonitorRow> {
+    const todo = rows.filter(r => r.recordId !== null && r.schema === undefined);
+    let done = 0;
+    onProgress(0, todo.length);
+    return from(todo).pipe(
+      mergeMap(row => this.analyzeRecord(row.recordId as number).pipe(
+        map(analysis => {
+          row.schema = analysis;
+          onProgress(++done, todo.length);
+          return row;
+        })
+      ), ANALYSIS_CONCURRENCY)
+    );
+  }
+
+  /** Spec 021: schema adottato da un record (null se il file non si legge). */
+  analyzeRecord(recordId: number): Observable<AtmapSchemaInfo | null> {
+    return this.fileOf(recordId).pipe(
+      switchMap(atMap => atMap?.found ? this.schemaService.detect(atMap.content, atMap.format) : of(null))
+    );
   }
 
   /** Spec 016 (D-B): ultimo record dell'amministrazione, anche se più recente della scansione globale. */

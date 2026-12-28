@@ -15,7 +15,7 @@ import { ApiMessageService, MessageType } from '../api-message.service';
 import { isRunningStatus, rpctStateClass, rpctStateLabel } from './rpct-status';
 import { RpctAtmapService, RpctAtMapState } from './rpct-atmap.service';
 import { RPCT_TOOLTIPS } from './rpct-tooltips';
-import { rpctIpas } from './rpct-user';
+import { canReadAllAtMaps, rpctIpas } from './rpct-user';
 
 interface HistoryRow {
   workflowId: string;
@@ -99,6 +99,8 @@ export class RpctDetailComponent implements OnInit, OnDestroy {
 
   codiceIpa: string | null = null;
   accessDenied = false;
+  /** Spec 021: true se l'ente è tra quelli assegnati all'utente come RPCT. */
+  ownPa = false;
   isLoading = true;
 
   company: Company | null = null;
@@ -202,10 +204,11 @@ export class RpctDetailComponent implements OnInit, OnDestroy {
     this.route.paramMap.pipe(
       map(params => params.get('codiceIpa') || ''),
       distinctUntilChanged(),
-      switchMap(codiceIpa => this.isAllowed(codiceIpa).pipe(map(allowed => ({ codiceIpa, allowed })))),
+      switchMap(codiceIpa => this.access(codiceIpa).pipe(map(access => ({ codiceIpa, ...access })))),
       takeUntil(this.destroy$)
-    ).subscribe(({ codiceIpa, allowed }) => {
+    ).subscribe(({ codiceIpa, allowed, ownPa }) => {
       this.reset();
+      this.ownPa = ownPa;
       if (allowed) {
         this.codiceIpa = codiceIpa;
         this.reload();
@@ -216,14 +219,23 @@ export class RpctDetailComponent implements OnInit, OnDestroy {
     });
   }
 
-  /** Spec 010 (F2, F3): attende i dati utente e confronta il codice con rpct_ipas normalizzato. */
-  private isAllowed(codiceIpa: string): Observable<boolean> {
-    if (this.authGuard.isDevAuthBypassEnabled()) return of(true);
-    if (!environment.oidc.enable) return of(false);
+  /**
+   * Spec 010 (F2, F3): attende i dati utente e confronta il codice con rpct_ipas normalizzato.
+   * Spec 021 (FR-002): ADMIN e SUPERUSER vedono il dettaglio di qualsiasi ente.
+   */
+  private access(codiceIpa: string): Observable<{ allowed: boolean; ownPa: boolean }> {
+    if (this.authGuard.isDevAuthBypassEnabled()) {
+      const ownPa = rpctIpas(this.authGuard.getDevBypassUserData()).includes(codiceIpa);
+      return of({ allowed: true, ownPa });
+    }
+    if (!environment.oidc.enable) return of({ allowed: false, ownPa: false });
     return this.oidcSecurityService.userData$.pipe(
       filter(({ userData }) => !!userData),
       take(1),
-      map(({ userData }) => rpctIpas(userData).includes(codiceIpa))
+      map(({ userData }) => {
+        const ownPa = rpctIpas(userData).includes(codiceIpa);
+        return { allowed: ownPa || canReadAllAtMaps(userData), ownPa };
+      })
     );
   }
 
@@ -750,7 +762,16 @@ export class RpctDetailComponent implements OnInit, OnDestroy {
     this.router.navigate(['/dashboard', this.codiceIpa, 'atmap']);
   }
 
+  /** Spec 021 (FR-003): per un ente non proprio (ADMIN, SUPERUSER) si torna al pannello del Monitoraggio AT map. */
+  get backLabel(): string {
+    return this.ownPa || this.accessDenied ? 'Torna alla lista' : 'Torna ad AT map';
+  }
+
   goBack(): void {
+    if (!this.ownPa && !this.accessDenied && this.codiceIpa) {
+      this.router.navigate(['/admin/monitoraggio-atmap'], { queryParams: { pa: this.codiceIpa } });
+      return;
+    }
     this.router.navigate(['/dashboard']);
   }
 }

@@ -69,3 +69,12 @@ table.rpct-sez tbody tr:nth-child(even) { background: #fafbfa; }
 @media (max-width: 575.98px) {
   .rpct-at-badge, .rpct-at-sentence { font-size: 17px; }
 }
+
+/* Spec 021 */
+.rpct-at-nav { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 24px; }
+.rpct-v-sub { display: block; font-size: 15px; font-weight: 400; color: #4a5a68; }
+.rpct-at-errors { border: 1px solid rgba(237, 108, 2, .55); border-left: 5px solid #ed6c02; background: rgba(237, 108, 2, .06); border-radius: 4px; padding: 16px 20px; margin: 0 0 24px; }
+.rpct-at-errors h2 { font-size: 20px; font-weight: 700; color: #8a3a00; margin: 0 0 8px; }
+.rpct-mono { font-family: 'Roboto Mono', var(--bs-font-monospace, monospace); word-break: break-all; }
+.rpct-sez-name { display: block; font-weight: 700; }
+.rpct-sez-code { display: block; font-family: 'Roboto Mono', var(--bs-font-monospace, monospace); font-size: 14px; color: #4a5a68; }

@@ -1,0 +1,25 @@
+/* Spec 021: ricerca su una riga e due gruppi di filtri con titolo */
+.atm-field.atm-field--search { max-width: none; margin-bottom: 16px; }
+.atm-groups { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 16px; margin-bottom: 14px; }
+.atm-group { border: 1px solid #d9dadb; border-radius: 4px; padding: 10px 16px 14px; margin: 0; min-width: 0; }
+.atm-group legend { float: none; width: auto; font-size: 16px; font-weight: 700; color: #1a1a1a; padding: 0 6px; margin: 0 0 4px -6px; }
+.atm-legend-note { font-weight: 400; color: #4a5a68; font-size: 15px; }
+.atm-group-fields { display: flex; flex-wrap: wrap; gap: 12px 16px; }
+.atm-group-fields .atm-field { flex: 1 1 180px; }
+.atm-results-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin-bottom: 14px; }
+@media (max-width: 991.98px) { .atm-groups { grid-template-columns: 1fr; } }
+.atm-sch-line { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; font-size: 14px; color: #4a5a68; margin: 10px 0 0; }
+.atm-sch-line span { display: inline-flex; align-items: center; gap: 6px; }
+.atm-link { background: none; border: 0; padding: 0; font: inherit; color: var(--rpct-primary); text-decoration: underline; cursor: pointer; }
+.atm-link:focus-visible { outline: 3px solid #1a1a1a; outline-offset: 2px; }
+.atm-schema-badge { background: #e3e7ea; border: 1px solid #b6c2cc; color: #3d4a55; display: inline-flex; flex-direction: column; font-size: 15px; font-weight: 700; padding: 3px 10px; border-radius: 4px; line-height: 1.25; }
+.atm-schema-badge--ok { background: rgba(0, 128, 67, .1); border: 1px solid rgba(0, 128, 67, .45); color: #00562d; }
+.atm-schema-badge--old { background: rgba(237, 108, 2, .12); border: 1px solid rgba(237, 108, 2, .55); color: #8a3a00; }
+.atm-schema-sub { font-size: 13px; font-weight: 400; }
+.atm-current { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 0 0 16px; font-size: 16px; font-weight: 700; color: #3d4a55; }
+.atm-current:focus { outline: none; }
+.atm-chips { display: flex; flex-wrap: wrap; gap: 8px; list-style: none; margin: 0; padding: 0; min-width: 0; }
+.atm-chip { display: inline-flex; align-items: center; gap: 4px; min-height: 34px; box-sizing: border-box; padding: 3px 14px; border: 1px solid var(--rpct-primary); border-radius: 17px; background: #fff; color: #1a1a1a; font-size: 15px; font-weight: 600; overflow-wrap: anywhere; }
+.atm-chip button { flex: none; width: 28px; height: 28px; margin-right: -9px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--rpct-primary); font-size: 20px; line-height: 1; cursor: pointer; }
+.atm-chip button:hover { background: #e3e7ea; }
+.atm-chip button:focus-visible { outline: 3px solid #1a1a1a; }

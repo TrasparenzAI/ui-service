@@ -1,6 +1,6 @@
 <div class="rpct">
 
-  <a class="rpct-back" href="" (click)="$event.preventDefault(); goBack()">‹ Torna alla lista</a>
+  <a class="rpct-back" href="" (click)="$event.preventDefault(); goBack()">‹ {{ backLabel }}</a>
 
   @if (accessDenied) {
     <it-alert type="danger">
@@ -263,7 +263,7 @@
         </div>
 
         <!-- AT map (spec 008; issue #65 punti 4 e 5) -->
-        <div class="rpct-tool" [class.rpct-tool--warn]="atMapState?.state === 'absent' || atMapState?.state === 'invalid'">
+        <div class="rpct-tool" [class.rpct-tool--warn]="atMapState?.state === 'absent'">
           <div class="rpct-tool-title">AT map</div>
           @switch (atMapState?.state) {
             @case (undefined) {
@@ -271,11 +271,6 @@
             }
             @case ('present') {
               <div class="rpct-atmap-state rpct-atmap-state--ok"><span aria-hidden="true">✓</span> Presente</div>
-              <button itButton="outline-primary" class="w-100" (click)="goToAtmap()">Apri AT map</button>
-            }
-            @case ('invalid') {
-              <div class="rpct-atmap-state rpct-atmap-state--warn"><span aria-hidden="true">!</span> Non valida</div>
-              @if (atMapState?.atMap?.errorMessage) { <p class="rpct-tool-text">{{ atMapState?.atMap?.errorMessage }}</p> }
               <button itButton="outline-primary" class="w-100" (click)="goToAtmap()">Apri AT map</button>
             }
             @case ('absent') {

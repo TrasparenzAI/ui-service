@@ -102,9 +102,18 @@
             @switch (row.atmap) {
               @case ('loading') { <span class="rpct-spin" role="status" aria-label="Caricamento in corso"></span> }
               @case ('present') { AT map <span class="rpct-ok-text">Presente</span> }
-              @case ('invalid') { AT map <span class="rpct-warn-text">Non valida</span> }
               @case ('absent') { AT map <span class="rpct-warn-text">Non presente</span> }
               @default { AT map N/D }
+            }
+            <!-- Spec 021 (FR-016): schema richiesto (v2.0) in verde; le altre versioni in arancione -->
+            @if (row.atmapSchema; as a) {
+              @if (a.ufficiale) {
+                <span class="rpct-at-schema rpct-ok-text">Schema {{ a.versione }}</span>
+              } @else if (a.versione) {
+                <span class="rpct-at-schema rpct-warn-text">Schema {{ a.versione }} · non è lo schema richiesto ({{ a.versioneUfficiale }})</span>
+              } @else {
+                <span class="rpct-at-schema rpct-warn-text">Schema non rilevato</span>
+              }
             }
           </div>
           <span class="rpct-chevron" aria-hidden="true">›</span>

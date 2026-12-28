@@ -5,7 +5,7 @@
   <header class="atp-head">
     <div class="atp-head-text">
       <div class="atp-eyebrow">AT map</div>
-      <h2 class="atp-title" id="atp-title">{{ row.nome || row.codiceIpa }}</h2>
+      <h2 class="atp-title" id="atp-title">{{ row.nome || (row.fuoriElenco ? 'Amministrazione non più in elenco' : row.codiceIpa) }}</h2>
       <div class="atp-meta">
         <span class="rpct-chip-code atp-chip">{{ row.codiceIpa }}</span>
         @if (row.tipologia !== '—') { <span>{{ row.tipologia }}</span> }
@@ -29,25 +29,16 @@
         <dl class="atp-facts">
           <div><dt>Ultima modifica</dt><dd>{{ lastModified || '—' }}</dd></div>
           <div>
-            <dt>Schema ANAC</dt>
-            <dd [class.atp-ok]="stato === 'PRESENTE'" [class.atp-bad]="stato === 'SCHEMA_NON_VALIDO'">
-              {{ stato === 'PRESENTE' ? '✓ Valido' : '✕ Non valido' }}
+            <dt>Schema adottato</dt>
+            <dd [class.atp-ok]="schema?.ufficiale" [class.atp-bad]="schema?.versione && !schema?.ufficiale">
+              {{ schema === undefined ? '…' : !schema ? '—' : (schema.versione || 'Non rilevato') }}
             </dd>
           </div>
           <div><dt>Individuata tramite</dt><dd>{{ tramite }}</dd></div>
-          <div><dt>Voci mappate</dt><dd>{{ tree ? tree.mappate + ' / ' + tree.previste : '—' }}</dd></div>
         </dl>
-        @if (stato === 'SCHEMA_NON_VALIDO' && errori.length) {
-          <div class="atp-errors">
-            <h3>Errori di schema ({{ errori.length }})</h3>
-            <ul>
-              @for (e of errori; track $index) { <li>{{ e }}</li> }
-            </ul>
-          </div>
-        }
       } @else if (stato === 'NON_PRESENTE') {
         <div class="atp-searched">
-          <div>Cercata in questi punti, senza trovarla:</div>
+          <div>AT map non trovata in nessuna delle seguenti fonti:</div>
           <div class="atp-chips"><span>robots.txt</span><span>/at_map.xml</span><span>/at_map.json</span></div>
           @if (checkedAt) { <div class="atp-muted">Ultimo controllo: {{ checkedAt | date:'dd/MM/yyyy HH:mm' }}</div> }
         </div>
@@ -60,6 +51,7 @@
           @if (checking) { <span class="rpct-spin" aria-hidden="true"></span> Verifica in corso… } @else { Verifica di nuovo }
         </button>
         <a itButton="outline-primary" [routerLink]="['/dashboard', row.codiceIpa, 'atmap']">Apri pagina AT map</a>
+        <a itButton="outline-primary" [routerLink]="['/dashboard', row.codiceIpa]">Apri dettaglio RPCT</a>
       </div>
       @if (checking) {
         <p class="atp-muted" role="status">La verifica avvia la scansione dell'amministrazione e può durare alcuni minuti.</p>
@@ -67,78 +59,95 @@
       @if (checkError) { <p class="atp-bad" role="alert">{{ checkError }}</p> }
     </section>
 
-    <!-- §7.2 Albero della AT map -->
+    <!-- Spec 021: schema ANAC adottato dal file e voci del file, senza verifica di conformità -->
     @if (hasFile) {
-      <section class="atp-tree-box" aria-labelledby="atp-tree-title">
+      <section class="atp-tree-box" aria-labelledby="atp-schema-title">
         <div class="atp-tree-head">
-          <h3 id="atp-tree-title">Albero della AT map</h3>
-          @if (tree) {
+          <h3 id="atp-schema-title">Schema ANAC</h3>
+        </div>
+        @if (schema === undefined) {
+          <p class="atp-muted" role="status"><span class="rpct-spin" aria-hidden="true"></span> Lettura dello schema…</p>
+        } @else if (schema === null) {
+          <p class="atp-muted">Schema non disponibile.</p>
+        } @else {
+          <dl class="atp-facts">
+            <div>
+              <dt>Schema adottato</dt>
+              <dd [class.atp-ok]="schema.ufficiale" [class.atp-bad]="schema.versione && !schema.ufficiale">{{ schema.versione || 'Non rilevato' }}</dd>
+            </div>
+            <div><dt>Schema nel file</dt><dd>{{ schemaNelFile(schema) }}</dd></div>
+          </dl>
+          <!-- Spec 021 (FR-023): schema non indicato o non riconosciuto -->
+          @if (!schema.versioneDichiarata) {
+            <div class="atp-note">
+              @if (!schema.dichiarazione) {
+                <strong>Schema non indicato nel file.</strong>
+              } @else {
+                <strong>Schema indicato nel file non riconosciuto (non è uno schema ANAC):</strong>
+                <span class="atp-mono atp-ref">{{ schema.dichiarazione }}</span>
+              }
+              @if (schema.versione) {
+                <span>Schema rilevato automaticamente dal contenuto: <strong>{{ schema.versione }}</strong>.</span>
+              } @else {
+                <span>Schema non rilevato dal contenuto.</span>
+              }
+            </div>
+          } @else {
+            <p class="atp-muted atp-ref">Schema indicato nel file: <span class="atp-mono">{{ schema.dichiarazione }}</span></p>
+          }
+          @if (!schema.ufficiale) {
+            <p class="atp-warn">Va adottato lo schema {{ schema.versioneUfficiale }}, richiesto da ANAC.</p>
+          }
+        }
+
+        @if (fileError) {
+          <p class="atp-bad">{{ fileError }}</p>
+        }
+        @if (tree) {
+          <div class="atp-tree-head">
+            <h4>Voci della AT map <span class="atp-count">{{ tree.totale }}</span></h4>
             <div class="atp-tree-actions">
               <button type="button" class="atp-link" (click)="expandAll(true)">Espandi tutto</button>
               <button type="button" class="atp-link" (click)="expandAll(false)">Comprimi tutto</button>
             </div>
-          }
-        </div>
-        @if (treeError) {
-          <p class="atp-bad">{{ treeError }}</p>
-        } @else if (tree) {
-          <p class="atp-legend">Sezioni e sottosezioni dello schema ANAC con il link pubblicato dall'amministrazione. <span class="t-miss">Non presente nella AT map</span> = voce prevista ma assente nel file.</p>
+          </div>
           <ul class="atp-tree">
-            <li>
-              <details open>
-                <summary>
-                  <span class="atp-node-name">{{ tree.radice.nome }}</span>
-                  <span class="atp-count">{{ tree.mappate }} di {{ tree.previste }} voci mappate</span>
-                </summary>
-                <ng-container *ngTemplateOutlet="link; context: { $implicit: tree.radice }"></ng-container>
-                <ul>
-                  @for (sec of tree.radice.figli; track sec.key) {
-                    <li>
-                      <details class="atp-sec">
-                        <summary>
-                          <span class="atp-node-name" [class.atp-missing]="!sec.presente">{{ sec.nome }}</span>
-                          @if (sec.figli.length) { <span class="atp-count">{{ presentChildren(sec) }}/{{ sec.figli.length }} sottosezioni</span> }
-                          @if (!sec.presente) { <span class="t-miss">Sezione non mappata</span> }
-                          @else if (missingChildren(sec) > 0) { <span class="t-miss">{{ missingChildren(sec) }} {{ missingChildren(sec) === 1 ? 'mancante' : 'mancanti' }}</span> }
-                        </summary>
-                        <ng-container *ngTemplateOutlet="link; context: { $implicit: sec }"></ng-container>
-                        @if (sec.figli.length) {
-                          <ul>
-                            @for (leaf of sec.figli; track leaf.key) {
-                              <li class="atp-leaf">
-                                <span class="atp-leaf-name" [class.atp-missing]="!leaf.presente">{{ leaf.nome }}</span>
-                                @if (leaf.presente) {
-                                  <ng-container *ngTemplateOutlet="link; context: { $implicit: leaf }"></ng-container>
-                                } @else {
-                                  <span class="t-miss">Non presente nella AT map</span>
-                                }
-                              </li>
-                            }
-                          </ul>
-                        }
-                      </details>
-                    </li>
+            @for (v of tree.radice; track $index) {
+              <li><ng-container *ngTemplateOutlet="voce; context: { $implicit: v }"></ng-container></li>
+            }
+            @for (sec of tree.sezioni; track sec.key) {
+              <li>
+                <details class="atp-sec">
+                  <summary>
+                    <span class="atp-node-name">{{ sec.nome }}</span>
+                    @if (sec.figli.length) { <span class="atp-count">{{ sec.figli.length }}</span> }
+                  </summary>
+                  @if (sec.voce) { <ng-container *ngTemplateOutlet="link; context: { $implicit: sec.voce.url }"></ng-container> }
+                  @if (sec.figli.length) {
+                    <ul>
+                      @for (f of sec.figli; track $index) {
+                        <li><ng-container *ngTemplateOutlet="voce; context: { $implicit: f }"></ng-container></li>
+                      }
+                    </ul>
                   }
-                  @if (tree.extra.length) {
-                    <li>
-                      <details class="atp-sec">
-                        <summary><span class="atp-node-name">Altre voci del file</span><span class="atp-count">{{ tree.extra.length }}</span></summary>
-                        <ul>
-                          @for (e of tree.extra; track $index) {
-                            <li class="atp-leaf">
-                              <span class="atp-leaf-name atp-mono">{{ e.key }}</span>
-                              @if (e.isLink) {
-                                <a class="atp-href" [href]="e.value" target="_blank" rel="noopener">{{ e.value }} <span aria-hidden="true">↗</span></a>
-                              } @else { <span class="atp-href">{{ e.value || '—' }}</span> }
-                            </li>
-                          }
-                        </ul>
-                      </details>
-                    </li>
-                  }
-                </ul>
-              </details>
-            </li>
+                </details>
+              </li>
+            }
+            @if (tree.altre.length) {
+              <li>
+                <details class="atp-sec">
+                  <summary>
+                    <span class="atp-node-name">Altre voci del file</span>
+                    <span class="atp-count">{{ tree.altre.length }}</span>
+                  </summary>
+                  <ul>
+                    @for (f of tree.altre; track $index) {
+                      <li><ng-container *ngTemplateOutlet="voce; context: { $implicit: f }"></ng-container></li>
+                    }
+                  </ul>
+                </details>
+              </li>
+            }
           </ul>
         }
       </section>
@@ -146,12 +155,18 @@
   }
 </div>
 
-<ng-template #link let-node>
-  @if (node.url) {
-    @if (node.url.startsWith('http')) {
-      <a class="atp-href" [href]="node.url" target="_blank" rel="noopener">{{ node.url }} <span aria-hidden="true">↗</span><span class="rpct-sr">(si apre in una nuova scheda)</span></a>
-    } @else {
-      <span class="atp-href">{{ node.url }}</span>
-    }
+<!-- Spec 021 (FR-022): una voce del file con nome e link -->
+<ng-template #voce let-v>
+  <div class="atp-leaf">
+    <span class="atp-leaf-name" [class.atp-mono]="v.nome === v.key">{{ v.nome }}</span>
+    <ng-container *ngTemplateOutlet="link; context: { $implicit: v.url }"></ng-container>
+  </div>
+</ng-template>
+
+<ng-template #link let-url>
+  @if (url.startsWith('http')) {
+    <a class="atp-href" [href]="url" target="_blank" rel="noopener">{{ url }} <span aria-hidden="true">↗</span><span class="rpct-sr">(si apre in una nuova scheda)</span></a>
+  } @else {
+    <span class="atp-href">{{ url || '—' }}</span>
   }
 </ng-template>

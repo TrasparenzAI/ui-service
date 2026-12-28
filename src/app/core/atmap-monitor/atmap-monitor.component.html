@@ -4,7 +4,7 @@
   <header class="atm-head">
     <div>
       <h1 class="atm-title">Monitoraggio AT map</h1>
-      <p class="atm-sub">Stato della AT map per tutte le amministrazioni: chi l'ha pubblicata, chi no e con quale schema.</p>
+      <p class="atm-sub">Analisi della AT map pubblicata nei siti delle PA</p>
     </div>
     @if (data?.aggiornatoIl) {
       <div class="atm-updated" title="Dati dell'ultima scansione globale completa">
@@ -28,27 +28,22 @@
 
     <!-- §4.1 Riquadri: ogni riquadro applica il filtro corrispondente -->
     <div class="atm-tiles">
-      <button type="button" class="atm-tile" [attr.aria-pressed]="filtro === 'tutte'" (click)="setFiltro('tutte')">
+      <button type="button" class="atm-tile" [attr.aria-pressed]="tileActive('tutte')" (click)="setTile('tutte')">
         <span class="atm-tile-k">Amministrazioni</span>
         <span class="atm-tile-v">{{ summary.totale | number:'1.0-0' }}</span>
         <span class="atm-tile-s">Monitorate dalla piattaforma</span>
       </button>
-      <button type="button" class="atm-tile atm-tile--ok" [attr.aria-pressed]="filtro === 'con'" (click)="setFiltro('con')">
+      <button type="button" class="atm-tile atm-tile--ok" [attr.aria-pressed]="tileActive('con')" (click)="setTile('con')">
         <span class="atm-tile-k">Con AT map</span>
-        <span class="atm-tile-v">{{ summary.con | number:'1.0-0' }}</span>
-        <span class="atm-tile-s">{{ pctLabel(summary.con) }} del totale · {{ summary.presente | number:'1.0-0' }} con schema valido</span>
+        <span class="atm-tile-v">{{ summary.presente | number:'1.0-0' }}</span>
+        <span class="atm-tile-s">{{ pctLabel(summary.presente) }} del totale</span>
       </button>
-      <button type="button" class="atm-tile atm-tile--warn" [attr.aria-pressed]="filtro === 'senza'" (click)="setFiltro('senza')">
+      <button type="button" class="atm-tile atm-tile--warn" [attr.aria-pressed]="tileActive('senza')" (click)="setTile('senza')">
         <span class="atm-tile-k">Senza AT map</span>
         <span class="atm-tile-v">{{ summary.nonPresente | number:'1.0-0' }}</span>
         <span class="atm-tile-s">{{ pctLabel(summary.nonPresente) }} del totale</span>
       </button>
-      <button type="button" class="atm-tile atm-tile--warn" [attr.aria-pressed]="filtro === 'invalido'" (click)="setFiltro('invalido')">
-        <span class="atm-tile-k">Schema non valido</span>
-        <span class="atm-tile-v">{{ summary.invalido | number:'1.0-0' }}</span>
-        <span class="atm-tile-s">AT map presente ma da correggere</span>
-      </button>
-      <button type="button" class="atm-tile atm-tile--none" [attr.aria-pressed]="filtro === 'nonverificate'" (click)="setFiltro('nonverificate')">
+      <button type="button" class="atm-tile atm-tile--none" [attr.aria-pressed]="tileActive('nonverificate')" (click)="setTile('nonverificate')">
         <span class="atm-tile-k">Non verificabili</span>
         <span class="atm-tile-v">{{ summary.nonVerificata | number:'1.0-0' }}</span>
         <span class="atm-tile-s">Nessun controllo eseguito</span>
@@ -58,44 +53,92 @@
     <!-- §4.2 Barra delle proporzioni -->
     <div class="atm-bar" role="img" [attr.aria-label]="barAria">
       <span class="atm-seg atm-seg--ok" [style.width.%]="pct(summary.presente)"></span>
-      <span class="atm-seg atm-seg--inv" [style.width.%]="pct(summary.invalido)"></span>
       <span class="atm-seg atm-seg--no" [style.width.%]="pct(summary.nonPresente)"></span>
       <span class="atm-seg atm-seg--none" [style.width.%]="pct(summary.nonVerificata)"></span>
     </div>
     <ul class="atm-legend" aria-hidden="true">
       <li><i class="atm-seg--ok"></i>Presente {{ pctLabel(summary.presente) }}</li>
-      <li><i class="atm-seg--inv"></i>Schema non valido {{ pctLabel(summary.invalido) }}</li>
       <li><i class="atm-seg--no"></i>Non presente {{ pctLabel(summary.nonPresente) }}</li>
       <li><i class="atm-seg--none"></i>Non verificabile {{ pctLabel(summary.nonVerificata) }}</li>
     </ul>
 
-    <!-- §5 Ricerca e filtri -->
-    <div class="atm-filters">
-      <div class="atm-field atm-field--search">
-        <label for="atm-q">Cerca amministrazione</label>
-        <input id="atm-q" type="search" placeholder="Nome o codice IPA" autocomplete="off"
-               [(ngModel)]="searchText" (ngModelChange)="onSearch($event)">
-      </div>
-      <div class="atm-field">
-        <label for="atm-tipo">Tipologia</label>
-        <select id="atm-tipo" [ngModel]="tipo" (ngModelChange)="setTipo($event)">
-          <option value="">Tutte le tipologie</option>
-          @for (t of tipologie; track t.codice) {
-            <option [value]="t.codice">{{ tipologiaConCodice(t.codice, t.label) }}</option>
+    <!-- §5 Ricerca e filtri. Spec 021: ricerca su una riga; sotto due gruppi con titolo (AT map, Schema ANAC) -->
+    <div class="atm-field atm-field--search">
+      <label for="atm-q">Cerca amministrazione</label>
+      <input id="atm-q" type="search" placeholder="Nome o codice IPA" autocomplete="off"
+             [(ngModel)]="searchText" (ngModelChange)="onSearch($event)">
+    </div>
+
+    <!-- Spec 021 (FR-024): filtri attivi; il primo chip è il riquadro scelto -->
+    <div class="atm-current" #chipsBox tabindex="-1" role="group" aria-labelledby="atm-current-label">
+      <span id="atm-current-label">Stai filtrando su:</span>
+      <ul class="atm-chips" aria-live="polite">
+        @for (c of chips; track c.key) {
+          <li class="atm-chip">{{ c.label }}
+            @if (c.key) { <button type="button" [attr.aria-label]="'Togli il filtro ' + c.label" (click)="removeChip(c)">×</button> }
+          </li>
+        }
+      </ul>
+      @if (chips.length > 1) {
+        <button type="button" class="atm-link" (click)="clearFilters()">Togli tutti i filtri</button>
+      }
+    </div>
+
+    <div class="atm-groups">
+      <fieldset class="atm-group">
+        <legend>Amministrazione e AT map</legend>
+        <div class="atm-group-fields">
+          <div class="atm-field">
+            <label for="atm-tipo">Tipologia</label>
+            <select id="atm-tipo" [ngModel]="tipo" (ngModelChange)="setTipo($event)">
+              <option value="">Tutte le tipologie</option>
+              @for (t of tipologie; track t.codice) {
+                <option [value]="t.codice" [disabled]="!pickable(tipoCounts[t.codice] || 0, tipo === t.codice)">{{ tipologiaConCodice(t.codice, t.label) }} ({{ (tipoCounts[t.codice] || 0) | number:'1.0-0' }})</option>
+              }
+            </select>
+          </div>
+          <div class="atm-field">
+            <label for="atm-stato">Presenza AT map</label>
+            <select id="atm-stato" [ngModel]="filtro" (ngModelChange)="setFiltro($event)">
+              @for (f of filtri; track f) {
+                <option [value]="f" [disabled]="!pickable(counts[f], filtro === f)">{{ filtroLabel[f] }} ({{ counts[f] | number:'1.0-0' }})</option>
+              }
+            </select>
+          </div>
+        </div>
+      </fieldset>
+
+      <fieldset class="atm-group">
+        <legend>Schema ANAC <span class="atm-legend-note">del file AT map</span></legend>
+        <div class="atm-group-fields">
+          @for (g of schemaGroups; track g.name) {
+            <div class="atm-field">
+              <label [for]="'atm-' + g.name">{{ g.label }}</label>
+              <select [id]="'atm-' + g.name" [ngModel]="schemaValue(g.name)" (ngModelChange)="setSchemaFilter(g.name, $event)">
+                <option value="">Tutte</option>
+                @for (o of g.options; track o.value) {
+                  <option [value]="o.value" [disabled]="!pickable(facet(g.name, o.value), schemaValue(g.name) === o.value, true)">{{ o.label }} ({{ facet(g.name, o.value) | number:'1.0-0' }})</option>
+                }
+              </select>
+            </div>
           }
-        </select>
-      </div>
-      <button itButton="outline-primary" size="sm" type="button" class="atm-csv" (click)="downloadCsv()" [disabled]="!filtered.length"
+        </div>
+        <p class="atm-sch-line">
+          @if (analyzing) {
+            <span role="status"><span class="rpct-spin" aria-hidden="true"></span> Analisi degli schemi: {{ analysis.done | number:'1.0-0' }} di {{ analysis.total | number:'1.0-0' }} file</span>
+          } @else {
+            @if (ufficiale) { <span>Schema richiesto da ANAC: {{ ufficiale }}. Chi ne usa uno precedente deve adottare questo.</span> }
+          }
+        </p>
+      </fieldset>
+    </div>
+
+    <div class="atm-results-bar">
+      <span class="atm-range">{{ filtered.length | number:'1.0-0' }} {{ filtered.length === 1 ? 'amministrazione' : 'amministrazioni' }} con questi filtri</span>
+      <button itButton="outline-primary" size="sm" type="button" class="atm-csv" (click)="downloadCsv()" [disabled]="!filtered.length || analyzing"
               title="Scarica in CSV le amministrazioni con la ricerca e i filtri attivi">
         Scarica CSV ({{ filtered.length | number:'1.0-0' }})
       </button>
-    </div>
-    <div class="atm-chips" role="group" aria-label="Filtra per stato della AT map">
-      @for (f of filtri; track f) {
-        <button type="button" [attr.aria-pressed]="filtro === f" (click)="setFiltro(f)">
-          {{ filtroLabel[f] }} <span class="atm-chip-n">{{ counts[f] | number:'1.0-0' }}</span>
-        </button>
-      }
     </div>
 
     <!-- §6 Lista -->
@@ -106,7 +149,7 @@
             <th scope="col">Amministrazione</th>
             <th scope="col">Tipologia</th>
             <th scope="col">AT map</th>
-            <th scope="col">Sezioni mappate</th>
+            <th scope="col">Schema</th>
             <th scope="col">Individuata tramite</th>
             <th scope="col">Ultimo controllo</th>
           </tr>
@@ -115,23 +158,28 @@
           @for (row of pageRows; track row.codiceIpa) {
             <tr [class.atm-row--warn]="isWarn(row)" [class.atm-row--open]="selected?.codiceIpa === row.codiceIpa" (click)="open(row)">
               <td>
-                <button type="button" class="atm-name" [id]="nameId(row)" (click)="$event.stopPropagation(); open(row)">{{ row.nome || row.codiceIpa }}</button>
+                <button type="button" class="atm-name" [id]="nameId(row)" (click)="$event.stopPropagation(); open(row)">{{ nomeOf(row) }}</button>
                 <div class="atm-code">{{ row.codiceIpa }}</div>
               </td>
               <td>{{ tipologiaConCodice(row.codiceTipologia, row.tipologia) }}</td>
               <td><span class="atm-badge" [attr.data-stato]="row.stato"><span aria-hidden="true">{{ statoIcon[row.stato] }}</span>{{ statoLabel[row.stato] }}</span></td>
               <td class="atm-nowrap">
-                @if (row.stato === 'PRESENTE' || row.stato === 'SCHEMA_NON_VALIDO') {
-                  @if (isMappedLoading(row)) { <span class="rpct-spin" role="status" aria-label="Caricamento in corso"></span> }
-                  @else if (mappedOf(row); as m) { <strong>{{ m.mappate }}</strong> / {{ m.previste }} }
-                  @else { — }
+                @if (isSchemaLoading(row)) { <span class="rpct-spin" role="status" aria-label="Analisi in corso"></span> }
+                @else if (row.schema; as a) {
+                  <span class="atm-schema-badge" [class.atm-schema-badge--ok]="a.ufficiale" [class.atm-schema-badge--old]="a.versione && !a.ufficiale" [title]="origineTitle(a)">
+                    {{ a.versione || 'Non rilevato' }}
+                    <span class="atm-schema-sub">{{ origineLabel(a) }}</span>
+                  </span>
                 } @else { — }
               </td>
               <td>{{ row.tramite || '—' }}</td>
               <td class="atm-nowrap">{{ row.ultimoControllo ? (row.ultimoControllo | date:'dd/MM/yyyy') : '—' }}</td>
             </tr>
           } @empty {
-            <tr><td colspan="6" class="atm-empty">Nessuna amministrazione con questi filtri.</td></tr>
+            <tr><td colspan="6" class="atm-empty">
+              @if (analyzing && schemaFilterActive) { Analisi degli schemi in corso: le amministrazioni compaiono quando l'analisi è finita. }
+              @else { Nessuna amministrazione con questi filtri. }
+            </td></tr>
           }
         </tbody>
       </table>

@@ -1,6 +1,11 @@
 <div class="rpct rpct-at">
 
-  <a class="rpct-back" href="" (click)="$event.preventDefault(); goBack()">‹ {{ accessDenied ? 'Torna alla lista' : 'Torna al dettaglio' }}</a>
+  <div class="rpct-at-nav">
+    <a class="rpct-back" href="" (click)="$event.preventDefault(); goBack()">‹ {{ backLabel }}</a>
+    @if (!accessDenied && !ownPa && codiceIpa) {
+      <a class="rpct-back" href="" (click)="$event.preventDefault(); openDetail()">Vai al dettaglio ›</a>
+    }
+  </div>
 
   @if (accessDenied) {
     <it-alert type="danger">
@@ -29,12 +34,26 @@
       </div>
     } @else {
 
+      <!-- Spec 021: evidenza in cima quando il file non adotta lo schema richiesto da ANAC -->
+      @if (hasFile && schema && !schema.ufficiale) {
+        <section class="rpct-at-errors" aria-labelledby="rpct-sch-title">
+          @if (schema.versione) {
+            <h2 id="rpct-sch-title">La AT map usa lo schema {{ schema.versione }}: non è lo schema richiesto</h2>
+          } @else {
+            <h2 id="rpct-sch-title">Schema non rilevato</h2>
+          }
+          <p>ANAC chiede di adottare lo schema <strong>{{ schema.versioneUfficiale }}</strong>.</p>
+          @if (schema.dichiarazione && !schema.versioneDichiarata) {
+            <p>Schema indicato nel file non riconosciuto (non è uno schema ANAC): <span class="rpct-mono">{{ schema.dichiarazione }}</span></p>
+          }
+        </section>
+      }
+
       <!-- Riepilogo (issue #65 punto 6: caratteri più grandi) -->
       <section class="rpct-at-sum" [class.rpct-at-sum--warn]="atMapState?.state !== 'present'" aria-label="Stato dell'AT map">
         <div class="rpct-at-state">
           @switch (atMapState?.state) {
             @case ('present') { <span class="rpct-at-badge"><span aria-hidden="true">✓</span> Presente</span> }
-            @case ('invalid') { <span class="rpct-at-badge"><span aria-hidden="true">!</span> Non valida</span> }
             @default { <span class="rpct-at-badge"><span aria-hidden="true">!</span> Non presente</span> }
           }
           @if (atMapState?.atMap?.errorMessage) {
@@ -63,8 +82,12 @@
               <div class="rpct-v">{{ parsed?.lastModified || '—' }}</div>
             </div>
             <div>
-              <div class="rpct-k">Validità schema ANAC</div>
-              <div class="rpct-v" [class.rpct-v--ok]="atMapState?.atMap?.valid === true" [class.rpct-v--bad]="atMapState?.atMap?.valid === false">{{ validityLabel }}</div>
+              <div class="rpct-k">Schema adottato</div>
+              <div class="rpct-v" [class.rpct-v--ok]="schema?.ufficiale" [class.rpct-v--bad]="schema && !schema.ufficiale">
+                @if (schema === undefined) { <span class="rpct-spin" role="status" aria-label="Analisi in corso"></span> }
+                @else if (schema) { {{ schema.versione || 'Non rilevato' }} <span class="rpct-v-sub">{{ schema.origine === 'indicato' ? 'indicato nel file' : (schema.dichiarazione ? 'non riconosciuto nel file' : 'non indicato nel file') + (schema.versione ? ', rilevato dal contenuto' : '') }}</span> }
+                @else { — }
+              </div>
             </div>
             <div>
               <div class="rpct-k">Individuata tramite</div>
@@ -73,7 +96,7 @@
           </div>
         } @else {
           <div class="rpct-searched-box">
-            <div>Abbiamo cercato l'AT map in questi punti, senza trovarla:</div>
+            <div>AT map non trovata in nessuna delle seguenti fonti:</div>
             <div class="rpct-searched"><span>robots.txt</span><span>/at_map.xml</span><span>/at_map.json</span></div>
             @if (checkedAt) {
               <div class="rpct-muted">Ultimo controllo: {{ checkedAt | date:'dd/MM/yyyy HH:mm' }}</div>
@@ -89,7 +112,9 @@
           <!-- Sezioni: il numero sta accanto al titolo (issue #65 punto 6) -->
           <section aria-labelledby="rpct-sez-title">
             <div class="rpct-sez-head">
-              <h2 id="rpct-sez-title">Sezioni <span class="rpct-count">{{ parsed?.entries?.length || 0 }}</span></h2>
+              <h2 id="rpct-sez-title">Sezioni
+                <span class="rpct-count">{{ parsed?.entries?.length || 0 }}</span>
+              </h2>
               <div class="rpct-sez-search">
                 <label for="rpct-sez-q">Cerca una sezione</label>
                 <input id="rpct-sez-q" type="search" placeholder="Es. bandi, personale…" autocomplete="off"
@@ -107,7 +132,10 @@
                 <tbody>
                   @for (entry of pageEntries; track $index) {
                     <tr>
-                      <td class="rpct-sez-key">{{ entry.key }}</td>
+                      <td class="rpct-sez-key">
+                        @if (entry.nome) { <span class="rpct-sez-name">{{ entry.nome }}</span> }
+                        <span [class.rpct-sez-code]="entry.nome">{{ entry.key }}</span>
+                      </td>
                       <td class="rpct-sez-link">
                         @if (entry.isLink) {
                           <a [href]="entry.value" target="_blank" rel="noopener">
