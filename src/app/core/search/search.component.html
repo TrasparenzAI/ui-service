@@ -36,6 +36,25 @@
         </div>
       </div>
       <div class="row col-md-12">
+        <div class="form-group col-md-4">
+          <it-input type="search" formControlName="comune" [label]="'it.company.comune'| translate">
+            <it-icon [name]="'map-marker-circle'" size="sm" color="primary" prependText></it-icon>
+          </it-input>
+        </div>
+        <div class="form-group col-md-4">
+          <it-input type="search" formControlName="provincia" [label]="'it.company.provincia'| translate">
+            <it-icon [name]="'map-marker-plus'" size="sm" color="primary" prependText></it-icon>
+          </it-input>
+        </div>
+        <div class="form-group col-md-4">
+          <ng-select formControlName="regione" [multiple]="true" [closeOnSelect]="false" [placeholder]="'it.company.regione'| translate">
+            @for (regione of optionsRegione; track regione.value) {
+              <ng-option [value]="regione.value">{{regione.text}}</ng-option>
+            }
+          </ng-select>
+        </div>
+      </div>
+      <div class="row col-md-12">
         <div class="form-group col-md-3">
           <it-input formControlName="codiceIpa" [label]="'it.company.codiceIpa'| translate">
             <it-icon [name]="'key'" size="sm" color="primary" prependText></it-icon>
