@@ -12,6 +12,7 @@ import { HttpParams } from '@angular/common/http';
 import { debounceTime } from 'rxjs/operators';
 import { ResultService } from '../result/result.service';
 import { CodiceCategoria } from '../../common/model/codice-categoria.enum';
+import { Regione } from '../../common/model/regione.enum';
 import { AuthGuard } from '../../auth/auth-guard';
 import { RoleEnum } from '../../auth/role.enum';
 import saveAs from 'file-saver';
@@ -34,6 +35,7 @@ export class SearchComponent implements OnInit {
   optionsStatus: Array<any> = [];
   optionsRule: Array<any>;
   optionsCategoria: Array<any> = [];
+  optionsRegione: Array<any> = [];
   isCSVVisible: boolean = false;
 
   constructor(private formBuilder: FormBuilder,
@@ -110,6 +112,9 @@ export class SearchComponent implements OnInit {
     Object.keys(CodiceCategoria).forEach((key) => {
       this.optionsCategoria.push({ value: key, text: `${key} - ${CodiceCategoria[key]}`});
     });
+    Object.values(Regione).forEach((regione) => {
+      this.optionsRegione.push({ value: regione, text: regione });
+    });
     this.authGuard.hasRole([RoleEnum.ADMIN, RoleEnum.SUPERUSER]).subscribe((hasRole: boolean) => {
       this.isCSVVisible = hasRole;
     });
@@ -124,6 +129,9 @@ export class SearchComponent implements OnInit {
           child: queryParams.child,
           codiceIpa: queryParams.codiceIpa,
           codiceCategoria: this.toArray(queryParams.codiceCategoria),
+          comune: queryParams.comune,
+          provincia: queryParams.provincia,
+          regione: this.toArray(queryParams.regione),
           status: queryParams.status||'',
           sort: queryParams.sort
         }, { emitEvent: false });
@@ -151,6 +159,9 @@ export class SearchComponent implements OnInit {
           codiceFiscaleEnte: new FormControl(queryParams.codiceFiscaleEnte),
           codiceIpa: new FormControl(queryParams.codiceIpa),
           codiceCategoria: new FormControl(this.toArray(queryParams.codiceCategoria)),
+          comune: new FormControl(queryParams.comune),
+          provincia: new FormControl(queryParams.provincia),
+          regione: new FormControl(this.toArray(queryParams.regione)),
           sort: new FormControl(queryParams.sort),
         });
         if (workflowId == undefined && workflows.length > 0) {
